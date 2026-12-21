@@ -2,151 +2,524 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GEPAD</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d6a43">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GEPAD">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --dark: #1d6a43; --accent: #d4f06b; --ink: #151A12; --muted: #5B6356; --line: #E4E7DF; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body { font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--dark); color: var(--ink);
-    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: max(24px, env(safe-area-inset-top)) 16px 24px; line-height: 1.5; font-size: 15px; }
-  .card { width: 100%; max-width: 430px; background: #fff; border-radius: 24px; padding: 26px 22px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-  .logo { width: 64px; height: 64px; border-radius: 50%; display: block; margin-bottom: 12px; }
-  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.01em; }
-  p { margin: 0 0 12px; }
-  .muted { color: var(--muted); font-size: 13.5px; }
-  #st { color: var(--muted); }
-  #st.err { color: #9B2C1F; }
-  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--dark); border-radius: 50%; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
-  @keyframes r { to { transform: rotate(360deg); } }
-  form { display: grid; gap: 10px; margin-top: 6px; }
-  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
-  input { font: inherit; font-size: 15px; height: 44px; padding: 0 12px; border: 1.5px solid #D9DED2; border-radius: 12px; color: var(--ink); background: #fff; width: 100%; }
-  input:focus { outline: 2px solid var(--accent); border-color: var(--dark); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  button { font: inherit; font-weight: 700; font-size: 15px; height: 46px; border-radius: 999px; border: 0; background: var(--accent); color: #1E2B10; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: default; }
-  button.ghost { background: transparent; border: 1.5px solid #D9DED2; color: var(--ink); font-weight: 600; }
-  a { color: #3F6A12; }
-  [hidden] { display: none !important; }
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f4,#0d1510);--box:light-dark(#ffffff,#152019);--ink:light-dark(#14201a,#e9f1ec);--mute:light-dark(#5a6b62,#9fb3a8);--line:light-dark(#dde6e0,#243229);--green:#1d6a43;--green2:light-dark(#1d6a43,#4fae78);--lime:#d4f06b;--red:light-dark(#b3261e,#ff8a80);--amber:light-dark(#9a5b00,#f5c26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(14px,3vw,32px)}
+header{background:var(--green);color:#f1f8f3}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk";font-weight:700;font-size:22px}
+.brand small{display:block;font:500 13px Inter;opacity:.85}
+.badge{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:4px}
+.logo{width:100%;height:100%;display:block}
+#st{font-size:14px;min-height:1.3em}
+nav{position:sticky;top:0;z-index:5;background:var(--green);border-top:1px solid rgba(255,255,255,.15)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#e4f2ea;text-decoration:none;font-weight:600;font-size:15px;padding:13px 14px;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:#fff;border-color:var(--lime)}
+main.wrap{padding-block:24px 64px}
+.view{display:none}.view.on{display:block}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.sh h2{font-size:clamp(24px,3.4vw,32px)}
+.sh p{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:14px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.box h3{font-size:19px}
+.box .sub{color:var(--mute);font-size:14px;margin:0}
+.box p{margin:0}
+.nl details{border-top:1px solid var(--line)}.nl details:first-child{border-top:0}.nl summary{cursor:pointer;padding:10px 0;font-weight:500;list-style-position:inside}.nl summary::marker{color:var(--green2)}.det{padding:2px 0 12px 18px;display:grid;gap:4px;font-size:15px}.kv{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px}.kv>span:first-child{color:var(--mute)}.det a{color:var(--green2);overflow-wrap:anywhere}
+.box .foot{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;padding-top:6px}
+.stat{font-family:"Space Grotesk";font-weight:700;font-size:44px;line-height:1}
+.stat+span{color:var(--mute);font-size:14px}
+.meet{background:var(--lime);color:#14201a;border:0}
+.meet .when{font-family:"Space Grotesk";font-weight:700;font-size:clamp(26px,4vw,36px)}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .box h1{font-size:clamp(28px,4.5vw,42px)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#e3f1e8,#1f3a2a);color:var(--green2);width:fit-content}
+.pill.w{background:light-dark(#fff1d6,#3a2d12);color:var(--amber)}
+.pill.r{background:light-dark(#fde3e1,#3d1b19);color:var(--red)}
+.pill.g{background:light-dark(#ececec,#2a2f2c);color:var(--mute)}
+.pill.d{background:#14201a;color:var(--lime)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.li:first-of-type{border-top:0}
+.li span:last-child{color:var(--mute);flex:none}
+.empty{color:var(--mute);font-style:italic}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:820px){.kan{grid-template-columns:minmax(0,1fr)}}
+.col{background:light-dark(#e6ede8,#111b15);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.col h3{font-size:17px;padding:4px 6px;display:flex;justify-content:space-between}
+.col .box{padding:14px}
+.late{border-color:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid transparent;background:var(--green);color:#fff;cursor:pointer}
+button.gh{background:transparent;color:inherit;border-color:var(--line)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.ln{background:none;color:var(--green2);padding:0 4px;min-height:36px}
+button.del{background:none;color:var(--red);border-color:var(--red)}
+.tools input,.tools select{width:auto;max-width:240px}
+.tbl{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-top:14px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td a{color:var(--green2);text-decoration:none;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--box);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,14,.55)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h3{font-size:24px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label.ck{display:flex;align-items:center;gap:8px;font-weight:500}
+label.ck input{width:20px;height:20px}
+.cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:220px;overflow:auto;padding:4px}
+.acts{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+.acts div{display:flex;gap:10px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<main class="card">
-  <img class="logo" src="icons/icon-192.png" alt="">
-  <h1>GEPAD</h1>
-  <p id="st"><span class="spin"></span>Abrindo…</p>
-  <button type="button" class="ghost" id="retry" hidden>Tentar de novo</button>
-  <form id="f" hidden autocomplete="off">
-    <p class="muted">O app do GEPAD, com membros, projetos, tarefas, reuniões e equipamentos, fica num repositório privado do GitHub. Conecte uma vez neste aparelho com a sua chave de acesso.</p>
-    <div class="row2">
-      <label>Usuário<input id="owner" autocapitalize="off" spellcheck="false" value="GuiMartinsEsp"></label>
-      <label>Repositório<input id="repo" autocapitalize="off" spellcheck="false" value="GEPAD_data"></label>
+<header>
+  <div class="wrap top">
+    <div class="brand"><span class="badge"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="10 10 180 180" role="img" aria-label="Logo do GEPAD"><defs><clipPath id="lc"><circle cx="100" cy="110" r="68"/></clipPath></defs><circle cx="100" cy="110" r="68" fill="#1d6a43"/><g clip-path="url(#lc)" stroke="#6fcf97" stroke-width="1" opacity=".75"><path d="M45 30V108M59 30V108M73 30V108M87 30V108M101 30V108M115 30V108M129 30V108M143 30V108M157 30V108M30 70H180M30 84H180M30 98H180M30 112H180"/></g><path d="M42 104C72 104 104 114 113 132L113 156C80 154 54 136 42 104Z" fill="#fff"/><path d="M163 102C150 114 130 120 119 130L117 150C142 146 158 128 163 102Z" fill="#fff"/><path d="M64 112C95 118 113 134 117 157L111 157C106 138 92 124 64 112Z" fill="#1d6a43"/><path d="M149 112C130 118 120 132 117 157L114 157C114 134 128 120 149 112Z" fill="#1d6a43"/><g stroke="#1d6a43" stroke-width="5.4" fill="#1d6a43"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g><g stroke="#fff" stroke-width="2.4" fill="none"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/></g><g stroke="#fff" stroke-width="2.4" fill="#1d6a43"><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g></svg></span><span>GEPAD<small>Grupo de Estudos e Pesquisa em Agricultura Digital · UFLA</small></span></div>
+    <div class="tools" style="color:#e4f2ea;font-size:14px"><span id="st" aria-live="polite"></span><span id="who"></span><button type="button" class="gh sm" id="out" hidden style="color:#fff;border-color:rgba(255,255,255,.45)">Sair</button></div>
+  </div>
+</header>
+<section id="login" class="wrap" style="padding-block:32px 64px">
+  <div class="box" style="max-width:440px;margin:0 auto;gap:12px">
+    <h2 style="font-size:28px">Entrar no GEPAD</h2>
+    <p class="sub">Use o seu e-mail da UFLA. No primeiro acesso, toque em “Criar conta” e confirme pelo link que chega no e-mail.</p>
+    <form id="lForm" style="display:grid;gap:12px">
+      <label>E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+      <label>Senha<input id="lPass" type="password" autocomplete="current-password" required minlength="6"></label>
+      <button type="submit">Entrar</button>
+      <div class="tools" style="justify-content:space-between"><button type="button" class="gh" id="lNew">Criar conta</button><button type="button" class="ln" id="lReset">Esqueci a senha</button></div>
+    </form>
+    <div id="lVerify" hidden class="tools"><button type="button" id="lCheck">Já confirmei</button><button type="button" class="gh" id="lResend">Reenviar e-mail</button></div>
+    <p id="lMsg" class="sub" aria-live="polite" style="margin:0">Carregando…</p>
+  </div>
+</section>
+<nav aria-label="Abas" id="nav" hidden><div class="wrap" id="tabs">
+  <a href="#painel">Painel</a><a href="#membros">Membros</a><a href="#projetos">Projetos</a><a href="#tarefas">Tarefas</a><a href="#reunioes">Reuniões</a><a href="#equipamentos">Equipamentos</a>
+</div></nav>
+
+<main class="wrap" id="appMain" hidden>
+  <section class="view" id="v-painel">
+    <div class="hero">
+      <div class="box"><span class="sub" id="hoje"></span><h1>Painel do GEPAD</h1><p class="sub">Orientação: Prof. Adão Felipe dos Santos</p><div id="stats" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px"></div></div>
+      <div class="box meet"><span style="font-weight:600;font-size:14px">Próxima reunião</span><div class="when" id="when"></div><div id="cd" style="font-weight:600"></div><div id="place" style="font-size:15px"></div><div class="foot"><button class="gh sm" style="color:#14201a;border-color:#14201a" data-meet type="button">Editar reunião</button></div></div>
     </div>
-    <label>Chave de acesso (token)<input type="password" id="token" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
-    <p class="muted">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório GEPAD_data, permissão <b>Contents: Read and write</b>. A chave fica guardada só neste aparelho.</p>
-    <button type="submit" id="go">Conectar</button>
-  </form>
+    <div class="g2">
+      <div class="box"><h3>Próximas tarefas</h3><div id="pTasks"></div><div class="foot"><a class="ln" href="#tarefas" style="color:var(--green2);font-weight:600">Ver quadro</a></div></div>
+      <div class="box"><h3>Equipamentos fora agora</h3><div id="pEq"></div><div class="foot"><a href="#equipamentos" style="color:var(--green2);font-weight:600">Ver registro</a></div></div>
+      <div class="box"><h3>Última reunião</h3><div id="pMin"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-membros">
+    <div class="sh"><div><h2>Membros</h2><p id="mCount"></p></div><div class="tools"><input id="mq" type="search" placeholder="Buscar" aria-label="Buscar membros"><button data-new="member" type="button">Adicionar membro</button></div></div>
+    <div class="grid" id="mDirs" style="align-items:start"></div>
+    <p class="note">Toque no nome para ver curso, função, WhatsApp e e-mail.</p>
+  </section>
+
+  <section class="view" id="v-projetos">
+    <div class="sh"><div><h2>Projetos</h2><p>Pesquisas da pós, iniciação científica, extensão e eventos.</p></div><div class="tools"><select id="pf" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select><button data-new="project" type="button">Novo projeto</button></div></div>
+    <div class="grid" id="pg"></div>
+  </section>
+
+  <section class="view" id="v-tarefas">
+    <div class="sh"><div><h2>Tarefas</h2><p>Quem faz o quê e até quando. Caixas com borda vermelha estão atrasadas.</p></div><div class="tools"><select id="tf" aria-label="Filtrar por responsável"><option value="">Todos</option></select><button data-new="task" type="button">Nova tarefa</button></div></div>
+    <div class="kan" id="kan"></div>
+  </section>
+
+  <section class="view" id="v-reunioes">
+    <div class="sh"><div><h2>Reuniões</h2><p>Atas, decisões e presença.</p></div><div class="tools"><button class="gh" data-meet type="button">Dia e local</button><button data-new="minute" type="button">Nova ata</button></div></div>
+    <div class="grid" id="mins"></div>
+    <div class="tbl" id="freqBox"><h3 style="padding:12px 8px 4px;font-size:18px">Frequência</h3><table class="stack"><thead><tr><th>Membro</th><th>Presenças</th><th>Frequência</th></tr></thead><tbody id="freq"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-equipamentos">
+    <div class="sh"><div><h2>Equipamentos</h2><p>Retirada e devolução dos equipamentos do setor.</p></div><div class="tools"><button class="gh" id="imp" type="button">Colar da planilha</button><button class="gh" data-new="equipment" type="button">Novo equipamento</button><button data-new="usage" type="button">Registrar uso</button></div></div>
+    <div class="grid" id="eqs"></div>
+    <div class="tbl"><div class="tools" style="justify-content:space-between;padding:12px 8px 4px"><h3 style="font-size:18px">Histórico de uso</h3><select id="uf" aria-label="Filtrar por equipamento"><option value="">Todos os equipamentos</option></select></div>
+    <table class="stack"><thead><tr><th>Retirada</th><th>Devolução</th><th>Equipamento</th><th>Responsável</th><th>Finalidade</th><th></th></tr></thead><tbody id="utb"></tbody></table></div>
+  </section>
 </main>
-<script>
-(() => {
-  "use strict";
-  const CFG_KEY = "gepad.sync.cfg", FILE = "app.html";
-  const $ = id => document.getElementById(id);
-  let cfg = null;
-  try { cfg = JSON.parse(localStorage.getItem(CFG_KEY)); } catch (e) {}
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+<dialog id="dlg"><form id="frm" method="dialog"><h3 id="dT"></h3><div id="dF" style="display:grid;gap:12px"></div>
+  <div class="acts"><button class="del" id="dDel" type="button">Excluir</button><div><button class="gh" type="button" id="dX">Cancelar</button><button type="submit">Salvar</button></div></div></form></dialog>
 
-  // ---- app guardado no aparelho (IndexedDB) ----
-  const idb = () => new Promise((ok, no) => {
-    const r = indexedDB.open("gepad", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("kv");
-    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-  });
-  async function idbGet(k) { const db = await idb(); return new Promise((ok, no) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
-  async function idbSet(k, v) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
-  async function idbDel(k) { const db = await idb(); return new Promise(ok => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = t.onerror = () => ok(); }); }
+<dialog id="dSeed"><form id="fSeed" method="dialog"><h3>Importar os dados atuais</h3>
+  <p class="sub" style="margin:0;color:var(--mute)">O banco ainda está vazio. Abra <a href="https://github.com/GuiMartinsEsp/GEPAD_data/blob/main/dados.json" target="_blank" rel="noopener" style="color:var(--green2)">dados.json no GEPAD_data</a>, copie todo o conteúdo (botão “Copy raw file”) e cole aqui. Isso traz membros, projetos e tarefas que já estavam no app.</p>
+  <textarea id="seedT" style="min-height:180px" placeholder="{ &quot;app&quot;: &quot;GEPAD&quot;, ... }"></textarea>
+  <p id="seedMsg" class="sub" style="margin:0"></p>
+  <div class="acts"><span></span><div><button class="gh" type="button" id="seedX">Agora não</button><button type="submit">Importar</button></div></div></form></dialog>
+<dialog id="dImp"><form id="fImp" method="dialog"><h3>Colar da planilha</h3>
+  <p class="sub" style="margin:0;color:var(--mute)">Copie as linhas no Excel e cole aqui. Colunas na ordem: equipamento, tipo, patrimônio. Linhas com nome repetido são ignoradas.</p>
+  <textarea id="impT" style="min-height:180px" placeholder="Drone DJI Mavic 3M&#9;Drone&#9;123456"></textarea>
+  <div class="acts"><span></span><div><button class="gh" type="button" id="impX">Cancelar</button><button type="submit">Importar</button></div></div></form></dialog>
 
-  // ---- GitHub ----
-  const api = c => `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`;
-  const head = (c, accept) => ({ Authorization: "Bearer " + c.token, "X-GitHub-Api-Version": "2022-11-28", Accept: accept || "application/vnd.github+json" });
-  const ghErr = r => Object.assign(new Error("GitHub " + r.status), { status: r.status });
-  async function getJSON(url, c, ms) {
-    const ctl = new AbortController(), t = ms ? setTimeout(() => ctl.abort(), ms) : 0;
-    try { const r = await fetch(url, { headers: head(c), cache: "no-store", signal: ctl.signal }); if (!r.ok) throw ghErr(r); return await r.json(); }
-    finally { clearTimeout(t); }
+<script type="application/json" id="seed">{}</script>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, deleteDoc, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+{
+const $ = id => document.getElementById(id);
+let S = {meeting:{day:3,time:'18:00',place:'',note:''},members:[],projects:[],tasks:[],minutes:[],equipment:[],usage:[]};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => iso(new Date());
+const br = s => s ? s.split('-').reverse().slice(0,2).join('/') + (s.slice(0,4)!==String(new Date().getFullYear())?'/'+s.slice(2,4):'') : '';
+const uid = () => Math.random().toString(36).slice(2,9);
+const DAYS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const MON = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const who = id => S.members.find(m => m.id === id)?.name || '—';
+const eqName = id => S.equipment.find(e => e.id === id)?.name || '—';
+const ROLES = ['Membro','Graduando(a)','Mestrando(a)','Doutorando(a)','Pós-graduando(a)','Pós-doc','Orientador','Coordenador(a)','Colaborador(a)'];
+const ST = [['todo','A fazer'],['doing','Fazendo'],['done','Feito']];
+const PT = ['Mestrado','Doutorado','Iniciação científica','Extensão','Evento','Outro'];
+const PS = ['Planejamento','Em andamento','Concluído','Pausado'];
+
+const FORMS = {
+  member:{t:'membro',k:'members',f:[['name','Nome','text',1],['role','Função','sel',ROLES],['dir','Diretoria','sel',[['','Nenhuma'],'Extensão','Marketing']],['course','Curso e período','text'],['phone','WhatsApp','tel'],['email','E-mail','email'],['access','Acesso ao app','sel',[['','Sem acesso'],['membro','Membro'],['pos','Pós-graduação'],['admin','Administrador']]]]},
+  project:{t:'projeto',k:'projects',f:[['title','Título','text',1],['owner','Responsável','member'],['type','Tipo','sel',PT],['status','Situação','sel',PS],['due','Prazo ou defesa','date'],['desc','Resumo','area']]},
+  task:{t:'tarefa',k:'tasks',f:[['title','Tarefa','text',1],['owner','Responsável','member'],['due','Prazo','date'],['status','Situação','sel',ST],['area','Área','sel',['Geral','Extensão','Marketing','Pesquisa','Eventos']]]},
+  minute:{t:'ata',k:'minutes',f:[['date','Data','date',1],['agenda','Pauta','area'],['decisions','Decisões e encaminhamentos','area'],['present','Presentes','checks']]},
+  equipment:{t:'equipamento',k:'equipment',f:[['name','Equipamento','text',1],['kind','Tipo','text'],['code','Patrimônio ou nº de série','text'],['maint','Em manutenção','bool'],['notes','Observações','area']]},
+  usage:{t:'registro de uso',k:'usage',f:[['eq','Equipamento','equip',1],['who','Responsável','member',1],['out','Retirada','date',1],['in','Devolução','date'],['purpose','Finalidade ou local','text'],['notes','Condição na devolução','area']]}
+};
+
+/* ---------- Firebase: login, níveis de acesso e dados em tempo real ---------- */
+const OWNER = 'guilherme.esperanca@estudante.ufla.br';
+const ACC_L = {membro:'Membro', pos:'Pós-graduação', admin:'Administrador'};
+let auth, db, ROLE = null, ME = null, unsubs = [], seeding = false;
+const isAdmin = () => ROLE === 'admin', isPos = () => ROLE === 'admin' || ROLE === 'pos';
+const myEmail = () => (ME?.email || '').toLowerCase();
+function status(t){ $('st').textContent = t; }
+const clean = o => JSON.parse(JSON.stringify(o));
+function wrote(p){
+  status(navigator.onLine ? 'Salvando…' : 'Salvo no aparelho, envia quando voltar a internet');
+  p.then(() => status('Salvo')).catch(e => { console.error(e); status(e.code === 'permission-denied' ? 'Sem permissão para essa alteração' : 'Não foi possível salvar'); });
+}
+const put = (col, it) => wrote(setDoc(doc(db, col, it.id), clean(it)));
+const del = (col, id) => wrote(deleteDoc(doc(db, col, id)));
+function putMember(it, orig){
+  if (isAdmin()) {
+    const e = (it.email || '').trim().toLowerCase(), oe = (orig?.email || '').trim().toLowerCase();
+    if (oe && oe !== e) del('users', oe);
+    if (e && it.access) put('users', {id:e, role:it.access, memberId:it.id, name:it.name});
+    else if (e) del('users', e);
   }
-  const remoteSha = (c, ms) => getJSON(api(c) + "/contents/" + FILE, c, ms).then(j => j.sha);
-  async function download(c) {
-    const r = await fetch(api(c) + "/contents/" + FILE, { headers: head(c, "application/vnd.github.raw+json"), cache: "no-store" });
-    if (!r.ok) throw ghErr(r);
-    return r.text();
+  put('members', it);
+}
+const canEdit = m => isAdmin() || (!!m.email && m.email.toLowerCase() === myEmail());
+function fieldsFor(kind){ const f = FORMS[kind].f; return kind === 'member' && !isAdmin() ? f.filter(x => !['email','access'].includes(x[0])) : f; }
+
+function show(which){
+  $('login').hidden = which !== 'login';
+  $('nav').hidden = $('appMain').hidden = which !== 'app';
+  $('out').hidden = !ME;
+}
+function lmsg(t, err){ const p = $('lMsg'); p.textContent = t; p.style.color = err ? 'var(--red)' : ''; }
+function authErr(e){
+  const c = e?.code || '';
+  if (/invalid-credential|wrong-password|user-not-found/.test(c)) return 'E-mail ou senha incorretos.';
+  if (/email-already-in-use/.test(c)) return 'Já existe uma conta com esse e-mail. Use “Entrar”.';
+  if (/invalid-email/.test(c)) return 'Esse e-mail não é válido.';
+  if (/weak-password/.test(c)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/too-many-requests/.test(c)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+  if (/network/.test(c)) return 'Sem conexão. Confira a internet.';
+  return 'Não foi possível concluir (' + c + ').';
+}
+async function startAuth(){
+  if (!firebaseConfig || !firebaseConfig.apiKey || /COLE/.test(firebaseConfig.apiKey)) { show('login'); $('lForm').hidden = true; lmsg('O app ainda não foi ligado ao Firebase: falta a configuração em firebase-config.js.', true); return; }
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+  catch (e) { db = initializeFirestore(app, {}); }
+  onAuthStateChanged(auth, onUser);
+}
+async function onUser(u){
+  unsubs.forEach(f => f()); unsubs = []; ROLE = null; ME = u;
+  $('who').textContent = u ? u.email : '';
+  if (!u) { show('login'); $('lForm').hidden = false; $('lVerify').hidden = true; lmsg(''); return; }
+  show('login'); $('lForm').hidden = true;
+  if (!u.emailVerified) { $('lVerify').hidden = false; lmsg('Enviamos um link de confirmação para ' + u.email + '. Abra o e-mail, confirme e toque em “Já confirmei”. Confira também o spam.'); return; }
+  $('lVerify').hidden = true; lmsg('Entrando…');
+  let role = null;
+  if (u.email.toLowerCase() === OWNER) role = 'admin';
+  else { try { const s = await getDoc(doc(db, 'users', u.email.toLowerCase())); role = s.exists() ? s.data().role : null; } catch (e) { role = null; } }
+  if (!role) { lmsg('Seu e-mail ainda não foi liberado no GEPAD. Peça ao administrador para liberar o seu acesso.', true); return; }
+  ROLE = role; document.body.dataset.role = role;
+  const cols = ['members','tasks','minutes','equipment','usage'].concat(isPos() ? ['projects'] : []);
+  S.projects = [];
+  for (const c of cols) unsubs.push(onSnapshot(collection(db, c), snap => {
+    S[c] = snap.docs.map(x => ({...x.data(), id:x.id}));
+    if (c === 'members' && !snap.size && isAdmin() && !snap.metadata.fromCache && !seeding && !$('dSeed').open) $('dSeed').showModal();
+    renderAll();
+  }, e => { console.error(e); status('Não consegui ler ' + c); }));
+  unsubs.push(onSnapshot(doc(db, 'config', 'meeting'), s => { if (s.exists()) { S.meeting = s.data(); renderAll(); } }));
+  applyRole(); show('app'); route(); renderAll();
+}
+function applyRole(){
+  $('tabs').querySelector('a[href="#projetos"]').hidden = !isPos();
+  document.querySelector('[data-new=member]').hidden = !isAdmin();
+}
+const ACC_DEFAULT = {gui:'admin', rai:'pos', girley:'pos', adao:'pos'};
+async function seed(src){
+  seeding = true;
+  const b = writeBatch(db);
+  for (const m of (src.members || [])) {
+    m.access ||= ACC_DEFAULT[m.id] || 'membro';
+    b.set(doc(db, 'members', m.id), m);
+    if (m.email && m.access) b.set(doc(db, 'users', m.email.toLowerCase()), {id:m.email.toLowerCase(), role:m.access, memberId:m.id, name:m.name});
   }
+  for (const k of ['projects','tasks','minutes','equipment','usage']) for (const x of (src[k] || [])) { const {u, ...y} = x; b.set(doc(db, k, x.id), y); }
+  if (src.meeting) { const {u, ...mt} = src.meeting; b.set(doc(db, 'config', 'meeting'), mt); }
+  await b.commit();
+}
+$('fSeed').addEventListener('submit', async e => {
+  e.preventDefault();
+  let j; try { j = JSON.parse($('seedT').value); } catch (err) { $('seedMsg').textContent = 'Não reconheci o conteúdo. Copie o arquivo inteiro.'; return; }
+  const src = j.data || j;
+  if (!Array.isArray(src.members)) { $('seedMsg').textContent = 'Esse arquivo não tem a lista de membros.'; return; }
+  $('seedMsg').textContent = 'Importando…';
+  try { await seed(src); $('dSeed').close(); status('Dados importados'); } catch (err) { console.error(err); seeding = false; $('seedMsg').textContent = 'Não consegui importar (' + (err.code || err.message) + ').'; }
+});
+$('seedX').addEventListener('click', () => { seeding = true; $('dSeed').close(); });
+$('lForm').addEventListener('submit', async e => {
+  e.preventDefault(); lmsg('Entrando…');
+  try { await signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lPass').value); } catch (err) { lmsg(authErr(err), true); }
+});
+$('lNew').addEventListener('click', async () => {
+  const em = $('lEmail').value.trim(), pw = $('lPass').value;
+  if (!em) return lmsg('Digite o seu e-mail.', true);
+  if (pw.length < 6) return lmsg('Escolha uma senha com pelo menos 6 caracteres.', true);
+  lmsg('Criando conta…');
+  try { const c = await createUserWithEmailAndPassword(auth, em, pw); await sendEmailVerification(c.user); onUser(c.user); } catch (err) { lmsg(authErr(err), true); }
+});
+$('lReset').addEventListener('click', async () => {
+  const em = $('lEmail').value.trim();
+  if (!em) return lmsg('Digite o seu e-mail e toque de novo em “Esqueci a senha”.', true);
+  try { await sendPasswordResetEmail(auth, em); lmsg('Se houver uma conta com esse e-mail, chega um link para criar uma senha nova.'); } catch (err) { lmsg(authErr(err), true); }
+});
+$('lResend').addEventListener('click', async () => { try { await sendEmailVerification(auth.currentUser); lmsg('E-mail reenviado.'); } catch (err) { lmsg(authErr(err), true); } });
+$('lCheck').addEventListener('click', async () => { try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); onUser(auth.currentUser); } catch (err) { lmsg(authErr(err), true); } });
+$('out').addEventListener('click', () => signOut(auth));
 
-  // ---- telas ----
-  function status(t, err, busy) { const s = $("st"); s.className = err ? "err" : ""; s.innerHTML = (busy ? '<span class="spin"></span>' : "") + t; s.hidden = !t; }
-  function showForm(msg, err) { status(msg || "", err); $("retry").hidden = true; $("f").hidden = false; if (cfg) { $("owner").value = cfg.owner; $("repo").value = cfg.repo; } }
-  function showRetry(msg) { status(msg, true); $("retry").hidden = false; $("f").hidden = true; }
-  function boot(html) { document.open(); document.write(html); document.close(); }
+/* ---------- form ---------- */
+let cur = null, delArm = false;
+function opts(o, v){ return o.map(x => { const [a,b] = Array.isArray(x)?x:[x,x]; return `<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`; }).join(''); }
+function openForm(kind, id, preset){
+  const F = FORMS[kind], it = id ? S[F.k].find(x => x.id === id) : {...preset};
+  cur = {kind, it, isNew:!id, orig:{...it}};
+  $('dT').textContent = (id?'Editar ':'Novo(a) ')+F.t;
+  $('dF').innerHTML = fieldsFor(kind).map(([k,l,t,req]) => {
+    const v = it[k] ?? '', r = req?' required':'', idn = 'f_'+k;
+    if (t==='sel') return `<label>${l}<select id="${idn}">${opts(F.f.find(x=>x[0]===k)[3], v)}</select></label>`;
+    if (t==='member') return `<label>${l}<select id="${idn}"${r}><option value="">—</option>${opts(S.members.map(m=>[m.id,m.name]), v)}</select></label>`;
+    if (t==='equip') return `<label>${l}<select id="${idn}"${r}><option value="">—</option>${opts(S.equipment.map(e=>[e.id,e.name]), v)}</select></label>`;
+    if (t==='area') return `<label>${l}<textarea id="${idn}">${esc(v)}</textarea></label>`;
+    if (t==='bool') return `<label class="ck"><input type="checkbox" id="${idn}"${v?' checked':''}>${l}</label>`;
+    if (t==='checks') return `<div><div style="font-size:14px;font-weight:600;margin-bottom:4px">${l}</div><div class="cks">${S.members.map(m=>`<label class="ck"><input type="checkbox" name="pr" value="${esc(m.id)}"${(v||[]).includes(m.id)?' checked':''}>${esc(m.name)}</label>`).join('')}</div></div>`;
+    return `<label>${l}<input id="${idn}" type="${t}" value="${esc(v)}"${r} autocomplete="off"></label>`;
+  }).join('');
+  if (kind==='usage' && !S.equipment.length) $('dF').insertAdjacentHTML('afterbegin','<p class="empty" style="margin:0">Cadastre um equipamento antes de registrar o uso.</p>');
+  $('dDel').style.visibility = id ? 'visible' : 'hidden';
+  $('dlg').showModal();
+}
+$('frm').addEventListener('submit', e => {
+  e.preventDefault();
+  const {kind, it, isNew} = cur, F = FORMS[kind];
+  for (const [k,,t] of fieldsFor(kind)) it[k] = t==='bool' ? $('f_'+k).checked : t==='checks' ? [...document.querySelectorAll('input[name=pr]:checked')].map(x=>x.value) : $('f_'+k).value.trim();
+  if (isNew) it.id = uid();
+  $('dlg').close();
+  if (kind === 'member') putMember(it, cur.orig); else put(F.k, it);
+});
+$('dDel').addEventListener('click', () => {
+  if (!delArm) { delArm = true; $('dDel').textContent = 'Confirmar exclusão'; return; }
+  const F = FORMS[cur.kind], id = cur.it.id;
+  $('dlg').close();
+  del(F.k, id);
+  if (cur.kind==='equipment') S.usage.filter(u => u.eq === id).forEach(u => del('usage', u.id));
+  if (cur.kind==='member' && cur.it.email && isAdmin()) del('users', cur.it.email.toLowerCase());
+});
+$('dlg').addEventListener('close', () => { delArm = false; $('dDel').textContent = 'Excluir'; });
+$('dX').addEventListener('click', () => $('dlg').close());
 
-  async function start() {
-    $("f").hidden = true; $("retry").hidden = true;
-    let cached = null;
-    try { cached = await idbGet("app"); } catch (e) {}
-    if (!cfg) { if (cached) idbDel("app"); return showForm(); }
-    if (cached && !navigator.onLine) return boot(cached.html);
-    status(cached ? "Procurando versão nova…" : "Conectando…", false, true);
-    let sha;
-    try { sha = await remoteSha(cfg, cached ? 3500 : 20000); }
-    catch (e) {
-      if (cached) return boot(cached.html); // sem internet, lento ou chave vencida: abre o que já está no aparelho
-      if (e.status === 401) return showForm("O GitHub recusou a chave. Ela pode ter vencido: crie outra e cole aqui.", true);
-      if (e.status === 403 || e.status === 404) return showForm(`Não achei o app no repositório ${cfg.owner}/${cfg.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`, true);
-      return showRetry("Não consegui falar com o GitHub. Confira a internet.");
-    }
-    if (cached && cached.sha === sha) return boot(cached.html);
-    status(cached ? "Baixando a versão nova do app…" : "Baixando o app…", false, true);
-    let html;
-    try { html = await download(cfg); }
-    catch (e) { if (cached) return boot(cached.html); return showRetry("Não consegui baixar o app. Tente de novo."); }
-    try { await idbSet("app", { sha, html, at: Date.now() }); } catch (e) {}
-    boot(html);
+/* meeting */
+const MF = [['day','Dia','sel',[['1','Segunda'],['2','Terça'],['3','Quarta'],['4','Quinta'],['5','Sexta']]],['time','Horário','time'],['place','Local ou link','text'],['note','Aviso','text']];
+function openMeet(){
+  cur = {kind:'meet'};
+  $('dT').textContent = 'Reunião semanal';
+  const m = S.meeting;
+  $('dF').innerHTML = `<label>Dia<select id="f_day">${opts(MF[0][3], String(m.day))}</select></label><label>Horário<input id="f_time" type="time" value="${esc(m.time)}"></label><label>Local ou link<input id="f_place" value="${esc(m.place)}" placeholder="Sala, prédio ou link" autocomplete="off"></label><label>Aviso<input id="f_note" value="${esc(m.note)}" placeholder="Ex.: sem reunião no recesso" autocomplete="off"></label>`;
+  $('dDel').style.visibility = 'hidden';
+  $('dlg').showModal();
+}
+$('frm').addEventListener('submit', e => {
+  if (cur?.kind !== 'meet') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  $('dlg').close();
+  put('config', {id:'meeting', day:+$('f_day').value, time:$('f_time').value||'18:00', place:$('f_place').value.trim(), note:$('f_note').value.trim()});
+}, true);
+
+/* ---------- render ---------- */
+function nextMeeting(){
+  const [h,m] = (S.meeting.time||'18:00').split(':').map(Number), now = new Date(), d = new Date(now);
+  d.setHours(h,m||0,0,0); d.setDate(d.getDate() + (S.meeting.day - now.getDay() + 7) % 7);
+  if (d < now - 90*60000) d.setDate(d.getDate()+7);
+  return d;
+}
+function renderMeet(){
+  const d = nextMeeting(), now = new Date();
+  const hh = d.getHours()+'h'+(d.getMinutes()?pad(d.getMinutes()):'');
+  const dn = DAYS[d.getDay()];
+  $('when').textContent = dn[0].toUpperCase()+dn.slice(1)+', '+d.getDate()+' de '+MON[d.getMonth()]+' · '+hh;
+  const days = Math.round((new Date(d).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0))/864e5), diff = d - now;
+  const t = diff<=0 ? 'Acontecendo agora' : days===0 ? 'Hoje, em '+(Math.floor(diff/36e5)?Math.floor(diff/36e5)+'h ':'')+Math.round(diff%36e5/6e4)+'min' : days===1 ? 'Amanhã' : 'Em '+days+' dias';
+  $('cd').textContent = t + (S.meeting.note ? ' · '+S.meeting.note : '');
+  $('place').textContent = S.meeting.place ? 'Local: '+S.meeting.place : 'Toda '+DAYS[S.meeting.day]+'-feira, '+hh+'. Local ainda não definido.';
+  const n = new Date(); $('hoje').textContent = DAYS[n.getDay()][0].toUpperCase()+DAYS[n.getDay()].slice(1)+', '+n.getDate()+' de '+MON[n.getMonth()];
+}
+const openUse = () => S.usage.filter(u => !u.in);
+const late = t => t.due && t.due < today() && t.status !== 'done';
+
+function renderPainel(){
+  renderMeet();
+  const open = S.tasks.filter(t => t.status!=='done'), lt = open.filter(late).length;
+  const st = [[S.members.length,'membros'],...(isPos()?[[S.projects.filter(p=>p.status==='Em andamento').length,'projetos em andamento']]:[]),[open.length, 'tarefas abertas'+(lt?` · ${lt} atrasada${lt>1?'s':''}`:'')],[openUse().length,'de '+S.equipment.length+' equipamentos em uso']];
+  $('stats').innerHTML = st.map(([n,l]) => `<div><div class="stat">${n}</div><span>${esc(l)}</span></div>`).join('');
+  const nx = open.sort((a,b)=>(a.due||'9')>(b.due||'9')?1:-1).slice(0,6);
+  $('pTasks').innerHTML = nx.length ? nx.map(t=>`<div class="li"><span>${esc(t.title)} <span class="sub">· ${esc(who(t.owner))}</span></span><span${late(t)?' style="color:var(--red)"':''}>${t.due?br(t.due):'sem prazo'}</span></div>`).join('') : '<p class="empty">Nenhuma tarefa aberta.</p>';
+  const ou = openUse();
+  $('pEq').innerHTML = ou.length ? ou.map(u=>`<div class="li"><span>${esc(eqName(u.eq))} <span class="sub">· ${esc(who(u.who))}</span></span><span>desde ${br(u.out)}</span></div>`).join('') : `<p class="empty">${S.equipment.length?'Todos os equipamentos estão no setor.':'Nenhum equipamento cadastrado ainda.'}</p>`;
+  const lm = [...S.minutes].sort((a,b)=>a.date<b.date?1:-1)[0];
+  $('pMin').innerHTML = lm ? `<span class="sub">${br(lm.date)} · ${(lm.present||[]).length} presentes</span><p style="white-space:pre-line">${esc(lm.decisions||lm.agenda||'Sem registro')}</p>` : '<p class="empty">Nenhuma ata registrada.</p>';
+}
+
+function renderMembros(){
+  const q = $('mq').value.trim().toLowerCase();
+  const L = S.members.filter(m => !q || [m.name,m.role,m.dir,m.course,m.email].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('mCount').textContent = S.members.length+' membros cadastrados';
+  const isC = m => /Orient|Coord/.test(m.role), isP = m => /Mestr|Douto|Pós/.test(m.role);
+  const groups = [['Coordenação', isC],['Pós-graduação', isP],['Membros', m => !isC(m) && !isP(m)]];
+  const row = (k,v) => `<div class="kv"><span>${k}</span><span>${v||'<span class="empty">—</span>'}</span></div>`;
+  $('mDirs').innerHTML = groups.map(([g,f]) => { const ms = L.filter(f); return `<div class="box"><h3>${g}</h3><p class="sub">${ms.length} ${ms.length===1?'pessoa':'pessoas'}</p>${ms.length?'<div class="nl">'+ms.map(m => {
+    const p = String(m.phone||'').replace(/\D/g,''), wa = p ? 'https://wa.me/'+(p.length<=11?'55':'')+p : '';
+    return `<details><summary>${esc(m.name)}</summary><div class="det">${row('Curso',esc(m.course))}${row('Função',esc(m.role)+(m.dir?' · '+esc(m.dir):''))}${row('WhatsApp',wa?`<a href="${wa}" target="_blank" rel="noopener">${esc(m.phone)}</a>`:'')}${row('E-mail',m.email?`<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`:'')}${isAdmin()?row('Acesso',esc(ACC_L[m.access]||'Sem acesso')):''}${canEdit(m)?`<div><button class="ln" data-ed="member:${esc(m.id)}" type="button">Editar</button></div>`:''}</div></details>`;
+  }).join('')+'</div>':'<p class="empty">Ninguém encontrado</p>'}</div>`; }).join('');
+}
+
+function renderProjetos(){
+  const f = $('pf').value;
+  const sc = s => s==='Concluído'?'':s==='Pausado'?'g':s==='Planejamento'?'w':'';
+  const L = S.projects.filter(p => !f || p.type===f).sort((a,b)=>PS.indexOf(a.status)-PS.indexOf(b.status)||PT.indexOf(a.type)-PT.indexOf(b.type));
+  $('pg').innerHTML = L.map(p => `<article class="box"><div class="tools"><span class="pill ${p.type==='Doutorado'?'d':''}">${esc(p.type)}</span><span class="pill ${sc(p.status)}">${esc(p.status)}</span></div><h3>${esc(p.title)}</h3><p class="sub">${esc(who(p.owner))}${p.due?' · prazo '+br(p.due):''}</p>${p.desc?`<p style="font-size:15px">${esc(p.desc)}</p>`:'<p class="empty" style="font-size:15px">Sem resumo ainda</p>'}<div class="foot"><button class="ln" data-ed="project:${esc(p.id)}" type="button">Editar</button></div></article>`).join('') || '<p class="empty">Nenhum projeto deste tipo.</p>';
+}
+
+function renderTarefas(){
+  const f = $('tf').value;
+  $('kan').innerHTML = ST.map(([s,l],i) => {
+    const L = S.tasks.filter(t => t.status===s && (!f || t.owner===f)).sort((a,b)=>(a.due||'9')>(b.due||'9')?1:-1);
+    return `<div class="col"><h3><span>${l}</span><span class="sub">${L.length}</span></h3>${L.map(t => `<div class="box${late(t)?' late':''}"><span class="pill g">${esc(t.area||'Geral')}</span><strong>${esc(t.title)}</strong><span class="sub">${esc(who(t.owner))}${t.due?` · <span${late(t)?' style="color:var(--red)"':''}>${late(t)?'atrasada, ':''}${br(t.due)}</span>`:''}</span><div class="foot">${i>0?`<button class="gh sm" data-mv="${esc(t.id)}:-1" type="button" aria-label="Voltar">←</button>`:''}${i<2?`<button class="gh sm" data-mv="${esc(t.id)}:1" type="button">${i===0?'Começar':'Concluir'} →</button>`:''}<button class="ln" data-ed="task:${esc(t.id)}" type="button">Editar</button></div></div>`).join('') || '<p class="empty" style="padding:0 6px">Vazio</p>'}</div>`;
+  }).join('');
+}
+
+function renderReunioes(){
+  const L = [...S.minutes].sort((a,b)=>a.date<b.date?1:-1);
+  $('mins').innerHTML = L.map(m => `<article class="box"><h3>${br(m.date)}</h3><p class="sub">${(m.present||[]).length} de ${S.members.length} presentes</p>${m.agenda?`<p style="font-size:15px;white-space:pre-line"><strong>Pauta:</strong> ${esc(m.agenda)}</p>`:''}${m.decisions?`<p style="font-size:15px;white-space:pre-line"><strong>Decisões:</strong> ${esc(m.decisions)}</p>`:''}<div class="foot"><button class="ln" data-ed="minute:${esc(m.id)}" type="button">Editar</button></div></article>`).join('') || '<div class="box"><p class="empty">Nenhuma ata ainda. Registre a próxima reunião em “Nova ata” para acompanhar decisões e presença.</p></div>';
+  const n = S.minutes.length;
+  $('freqBox').style.display = n ? '' : 'none';
+  $('freq').innerHTML = S.members.map(m => { const c = S.minutes.filter(x => (x.present||[]).includes(m.id)).length, pc = n?Math.round(c/n*100):0; return `<tr><td>${esc(m.name)}</td><td>${c} de ${n}</td><td><span class="pill ${pc<50?'r':pc<75?'w':''}">${pc}%</span></td></tr>`; }).join('');
+}
+
+function renderEquip(){
+  const ou = openUse();
+  $('eqs').innerHTML = S.equipment.map(e => {
+    const u = ou.find(x => x.eq===e.id);
+    const s = e.maint ? '<span class="pill r">Em manutenção</span>' : u ? '<span class="pill w">Em uso</span>' : '<span class="pill">Disponível</span>';
+    return `<article class="box">${s}<h3>${esc(e.name)}</h3><p class="sub">${[e.kind,e.code&&'Nº '+e.code].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</p>${u?`<p style="font-size:15px">Com ${esc(who(u.who))} desde ${br(u.out)}${u.purpose?' · '+esc(u.purpose):''}</p>`:''}<div class="foot">${u?`<button class="sm" data-ret="${esc(u.id)}" type="button">Registrar devolução</button>`:e.maint?'':`<button class="sm" data-take="${esc(e.id)}" type="button">Registrar retirada</button>`}<button class="ln" data-ed="equipment:${esc(e.id)}" type="button">Editar</button></div></article>`;
+  }).join('') || '<div class="box"><h3>Nenhum equipamento cadastrado</h3><p class="sub">Use “Colar da planilha” para trazer a lista do Excel de uma vez, ou cadastre um por um.</p></div>';
+  const f = $('uf').value;
+  const L = S.usage.filter(u => !f || u.eq===f).sort((a,b)=>a.out<b.out?1:-1);
+  $('utb').innerHTML = L.map(u => `<tr><td>${br(u.out)}</td><td>${u.in?br(u.in):'<span class="pill w">Em uso</span>'}</td><td>${esc(eqName(u.eq))}</td><td>${esc(who(u.who))}</td><td>${esc(u.purpose)||'<span class="empty">—</span>'}</td><td><button class="ln" data-ed="usage:${esc(u.id)}" type="button">Editar</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Nenhum uso registrado.</td></tr>';
+}
+
+function fillFilters(){
+  const keep = (id, html) => { const el = $(id), v = el.value; el.innerHTML = html; el.value = v; };
+  keep('pf', '<option value="">Todos os tipos</option>'+opts(PT));
+  keep('tf', '<option value="">Todos</option>'+opts(S.members.map(m=>[m.id,m.name])));
+  keep('uf', '<option value="">Todos os equipamentos</option>'+opts(S.equipment.map(e=>[e.id,e.name])));
+}
+function renderAll(){ fillFilters(); renderPainel(); renderMembros(); renderProjetos(); renderTarefas(); renderReunioes(); renderEquip(); }
+
+/* ---------- tabs ---------- */
+const VIEWS = ['painel','membros','projetos','tarefas','reunioes','equipamentos'];
+function route(){
+  const ok = VIEWS.filter(x => x !== 'projetos' || isPos()), v = ok.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'painel';
+  for (const x of VIEWS) $('v-'+x).classList.toggle('on', x===v);
+  for (const a of $('tabs').children) a.getAttribute('href')==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
+}
+addEventListener('hashchange', route);
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.new) openForm(d.new, null, ({member:{access:'membro',role:'Membro'},project:{type:'Mestrado',status:'Em andamento'},task:{status:'todo',area:'Geral'},minute:{date:today(),present:[]},usage:{out:today()}})[d.new]);
+  else if (d.ed) { const [k,id] = d.ed.split(':'); openForm(k, id); }
+  else if ('meet' in d) openMeet();
+  else if (d.take) openForm('usage', null, {eq:d.take, out:today()});
+  else if (d.ret) { const u = S.usage.find(x=>x.id===d.ret); put('usage', {...u, in:today()}); }
+  else if (d.mv) { const [id,dir] = d.mv.split(':'), t = S.tasks.find(x=>x.id===id), i = ST.findIndex(s=>s[0]===t.status); put('tasks', {...t, status:ST[Math.max(0,Math.min(2,i+ +dir))][0]}); }
+});
+$('mq').addEventListener('input', renderMembros);
+$('pf').addEventListener('change', renderProjetos);
+$('tf').addEventListener('change', renderTarefas);
+$('uf').addEventListener('change', renderEquip);
+$('imp').addEventListener('click', () => { $('impT').value=''; $('dImp').showModal(); });
+$('impX').addEventListener('click', () => $('dImp').close());
+$('fImp').addEventListener('submit', e => {
+  e.preventDefault();
+  const have = new Set(S.equipment.map(x => x.name.toLowerCase()));
+  let n = 0;
+  for (const line of $('impT').value.split(/\r?\n/)) {
+    const [name, kind='', code=''] = line.split(/\t|;/).map(s => s.trim());
+    if (!name || have.has(name.toLowerCase()) || /^equipamento$/i.test(name)) continue;
+    have.add(name.toLowerCase()); put('equipment', {id:uid(), name, kind, code, maint:false, notes:''}); n++;
   }
+  $('dImp').close(); status(n+' equipamento(s) importado(s)'); 
+});
 
-  $("retry").addEventListener("click", start);
-  $("f").addEventListener("submit", async ev => {
-    ev.preventDefault();
-    const n = { owner: $("owner").value.trim().replace(/^@/, ""), repo: $("repo").value.trim(), token: $("token").value.trim() };
-    if (!n.owner || !n.repo || !n.token) return status("Preencha os três campos.", true);
-    $("go").disabled = true; status("Conectando…", false, true);
-    try {
-      let repo;
-      try { repo = await getJSON(api(n), n, 20000); }
-      catch (e) {
-        if (e.status === 401) throw new Error("A chave não foi aceita. Confira se copiou inteira.");
-        if (e.status) throw new Error(`Não achei o repositório ${n.owner}/${n.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`);
-        throw new Error("Não consegui falar com o GitHub. Confira a internet.");
-      }
-      if (!repo.private) throw new Error("Esse repositório é público: qualquer pessoa veria os contatos dos membros. Use o repositório privado.");
-      if (repo.permissions && !repo.permissions.push) throw new Error("A chave só lê. Dê a permissão Contents: Read and write.");
-      cfg = n; localStorage.setItem(CFG_KEY, JSON.stringify(n));
-      $("token").value = ""; $("go").disabled = false;
-      start();
-    } catch (e) { status(e.message || "Não consegui conectar.", true); $("go").disabled = false; }
-  });
 
-  start();
-})();
+setInterval(() => { if (ROLE) renderMeet(); }, 60000);
+startAuth();
+}
 </script>
 </body>
 </html>
