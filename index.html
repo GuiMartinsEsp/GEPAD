@@ -53,7 +53,7 @@
       <label>Repositório<input id="repo" autocapitalize="off" spellcheck="false" value="GEPAD_data"></label>
     </div>
     <label>Chave de acesso (token)<input type="password" id="token" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
-    <p class="muted">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório GEPAD_data, permissão <b>Contents: Read and write</b>. A chave fica guardada só neste aparelho.</p>
+    <p class="muted">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório GEPAD_data, permissão <b>Contents: Read and write</b> para editar, ou <b>Read-only</b> para só consultar. A chave fica guardada só neste aparelho.</p>
     <button type="submit" id="go">Conectar</button>
   </form>
 </main>
@@ -138,7 +138,7 @@
         throw new Error("Não consegui falar com o GitHub. Confira a internet.");
       }
       if (!repo.private) throw new Error("Esse repositório é público: qualquer pessoa veria os contatos dos membros. Use o repositório privado.");
-      if (repo.permissions && !repo.permissions.push) throw new Error("A chave só lê. Dê a permissão Contents: Read and write.");
+      n.readonly = !!(repo.permissions && !repo.permissions.push); // chave só de leitura: o app abre em modo de consulta
       cfg = n; localStorage.setItem(CFG_KEY, JSON.stringify(n));
       $("token").value = ""; $("go").disabled = false;
       start();
