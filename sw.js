@@ -1,7 +1,7 @@
-// Funcionamento offline da tela de abertura. O app e o firebase-config.js ficam em cache;
-// os dados ficam no Firebase (com cache próprio). Só apaga caches do próprio GEPAD, para não mexer nos outros apps.
-const CACHE = "gepad-v2";
-const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
+// Funcionamento offline da tela de abertura. O app em si fica guardado no aparelho (IndexedDB),
+// baixado do repositório privado. Só apaga caches do próprio GEPAD, para não mexer nos outros apps.
+const CACHE = "gepad-v1";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gepad-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
