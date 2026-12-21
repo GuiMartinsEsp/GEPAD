@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GEPAD</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d6a43">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GEPAD">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { color-scheme: light; --dark: #1d6a43; --accent: #d4f06b; --ink: #151A12; --muted: #5B6356; --line: #E4E7DF; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--dark); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: max(24px, env(safe-area-inset-top)) 16px 24px; line-height: 1.5; font-size: 15px; }
+  .card { width: 100%; max-width: 430px; background: #fff; border-radius: 24px; padding: 26px 22px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .logo { width: 64px; height: 64px; border-radius: 50%; display: block; margin-bottom: 12px; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.01em; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  #st { color: var(--muted); }
+  #st.err { color: #9B2C1F; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--dark); border-radius: 50%; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  form { display: grid; gap: 10px; margin-top: 6px; }
+  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  input { font: inherit; font-size: 15px; height: 44px; padding: 0 12px; border: 1.5px solid #D9DED2; border-radius: 12px; color: var(--ink); background: #fff; width: 100%; }
+  input:focus { outline: 2px solid var(--accent); border-color: var(--dark); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 700; font-size: 15px; height: 46px; border-radius: 999px; border: 0; background: var(--accent); color: #1E2B10; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  button.ghost { background: transparent; border: 1.5px solid #D9DED2; color: var(--ink); font-weight: 600; }
+  a { color: #3F6A12; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1>GEPAD</h1>
+  <p id="st"><span class="spin"></span>Abrindo…</p>
+  <button type="button" class="ghost" id="retry" hidden>Tentar de novo</button>
+  <form id="f" hidden autocomplete="off">
+    <p class="muted">O app do GEPAD, com membros, projetos, tarefas, reuniões e equipamentos, fica num repositório privado do GitHub. Conecte uma vez neste aparelho com a sua chave de acesso.</p>
+    <div class="row2">
+      <label>Usuário<input id="owner" autocapitalize="off" spellcheck="false" value="GuiMartinsEsp"></label>
+      <label>Repositório<input id="repo" autocapitalize="off" spellcheck="false" value="GEPAD_data"></label>
+    </div>
+    <label>Chave de acesso (token)<input type="password" id="token" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <p class="muted">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório GEPAD_data, permissão <b>Contents: Read and write</b>. A chave fica guardada só neste aparelho.</p>
+    <button type="submit" id="go">Conectar</button>
+  </form>
+</main>
+<script>
+(() => {
+  "use strict";
+  const CFG_KEY = "gepad.sync.cfg", FILE = "app.html";
+  const $ = id => document.getElementById(id);
+  let cfg = null;
+  try { cfg = JSON.parse(localStorage.getItem(CFG_KEY)); } catch (e) {}
+
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---- app guardado no aparelho (IndexedDB) ----
+  const idb = () => new Promise((ok, no) => {
+    const r = indexedDB.open("gepad", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  async function idbGet(k) { const db = await idb(); return new Promise((ok, no) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+  async function idbSet(k, v) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+  async function idbDel(k) { const db = await idb(); return new Promise(ok => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = t.onerror = () => ok(); }); }
+
+  // ---- GitHub ----
+  const api = c => `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`;
+  const head = (c, accept) => ({ Authorization: "Bearer " + c.token, "X-GitHub-Api-Version": "2022-11-28", Accept: accept || "application/vnd.github+json" });
+  const ghErr = r => Object.assign(new Error("GitHub " + r.status), { status: r.status });
+  async function getJSON(url, c, ms) {
+    const ctl = new AbortController(), t = ms ? setTimeout(() => ctl.abort(), ms) : 0;
+    try { const r = await fetch(url, { headers: head(c), cache: "no-store", signal: ctl.signal }); if (!r.ok) throw ghErr(r); return await r.json(); }
+    finally { clearTimeout(t); }
+  }
+  const remoteSha = (c, ms) => getJSON(api(c) + "/contents/" + FILE, c, ms).then(j => j.sha);
+  async function download(c) {
+    const r = await fetch(api(c) + "/contents/" + FILE, { headers: head(c, "application/vnd.github.raw+json"), cache: "no-store" });
+    if (!r.ok) throw ghErr(r);
+    return r.text();
+  }
+
+  // ---- telas ----
+  function status(t, err, busy) { const s = $("st"); s.className = err ? "err" : ""; s.innerHTML = (busy ? '<span class="spin"></span>' : "") + t; s.hidden = !t; }
+  function showForm(msg, err) { status(msg || "", err); $("retry").hidden = true; $("f").hidden = false; if (cfg) { $("owner").value = cfg.owner; $("repo").value = cfg.repo; } }
+  function showRetry(msg) { status(msg, true); $("retry").hidden = false; $("f").hidden = true; }
+  function boot(html) { document.open(); document.write(html); document.close(); }
+
+  async function start() {
+    $("f").hidden = true; $("retry").hidden = true;
+    let cached = null;
+    try { cached = await idbGet("app"); } catch (e) {}
+    if (!cfg) { if (cached) idbDel("app"); return showForm(); }
+    if (cached && !navigator.onLine) return boot(cached.html);
+    status(cached ? "Procurando versão nova…" : "Conectando…", false, true);
+    let sha;
+    try { sha = await remoteSha(cfg, cached ? 3500 : 20000); }
+    catch (e) {
+      if (cached) return boot(cached.html); // sem internet, lento ou chave vencida: abre o que já está no aparelho
+      if (e.status === 401) return showForm("O GitHub recusou a chave. Ela pode ter vencido: crie outra e cole aqui.", true);
+      if (e.status === 403 || e.status === 404) return showForm(`Não achei o app no repositório ${cfg.owner}/${cfg.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`, true);
+      return showRetry("Não consegui falar com o GitHub. Confira a internet.");
+    }
+    if (cached && cached.sha === sha) return boot(cached.html);
+    status(cached ? "Baixando a versão nova do app…" : "Baixando o app…", false, true);
+    let html;
+    try { html = await download(cfg); }
+    catch (e) { if (cached) return boot(cached.html); return showRetry("Não consegui baixar o app. Tente de novo."); }
+    try { await idbSet("app", { sha, html, at: Date.now() }); } catch (e) {}
+    boot(html);
+  }
+
+  $("retry").addEventListener("click", start);
+  $("f").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const n = { owner: $("owner").value.trim().replace(/^@/, ""), repo: $("repo").value.trim(), token: $("token").value.trim() };
+    if (!n.owner || !n.repo || !n.token) return status("Preencha os três campos.", true);
+    $("go").disabled = true; status("Conectando…", false, true);
+    try {
+      let repo;
+      try { repo = await getJSON(api(n), n, 20000); }
+      catch (e) {
+        if (e.status === 401) throw new Error("A chave não foi aceita. Confira se copiou inteira.");
+        if (e.status) throw new Error(`Não achei o repositório ${n.owner}/${n.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`);
+        throw new Error("Não consegui falar com o GitHub. Confira a internet.");
+      }
+      if (!repo.private) throw new Error("Esse repositório é público: qualquer pessoa veria os contatos dos membros. Use o repositório privado.");
+      if (repo.permissions && !repo.permissions.push) throw new Error("A chave só lê. Dê a permissão Contents: Read and write.");
+      cfg = n; localStorage.setItem(CFG_KEY, JSON.stringify(n));
+      $("token").value = ""; $("go").disabled = false;
+      start();
+    } catch (e) { status(e.message || "Não consegui conectar.", true); $("go").disabled = false; }
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
