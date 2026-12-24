@@ -235,6 +235,18 @@ body.ro [data-new],body.ro [data-ed],body.ro [data-meet],body.ro [data-take],bod
   #updBar{bottom:calc(86px + env(safe-area-inset-bottom))}
 }
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+/* ---- calendário de reservas ---- */
+.calnav{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}.calnav strong{min-width:8.5em;text-align:center}.calnav select{width:auto;max-width:240px}.calnav .mes{display:flex;align-items:center;gap:var(--s2)}
+@media(max-width:600px){.calnav{width:100%}.calnav select{max-width:none;width:100%}.calnav .mes{width:100%;justify-content:space-between}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font:600 11px var(--f-body);color:var(--mute);text-align:center;text-transform:uppercase;padding-bottom:2px}
+.cal .d{min-height:78px;border:1px solid var(--line);border-radius:var(--r-sm);padding:4px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;font:400 11px/1.25 var(--f-body);background:none;color:inherit;text-align:start;box-shadow:none;cursor:pointer;min-width:0}
+.cal .d .n{font-weight:600;font-size:12px}.cal .d.fora{opacity:.4}.cal .d.hoje .n{color:var(--accent)}.cal .d.hoje{border-color:var(--accent)}
+.cal .d.sel{outline:2px solid var(--accent);outline-offset:1px}
+.cal .ev{background:var(--ok-bg);color:var(--accent);border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .ev.uso{background:var(--warn-bg);color:var(--amber)}.cal .mais{color:var(--mute)}
+.legenda{display:flex;gap:var(--s4);font-size:12.5px;color:var(--mute)}.legenda span{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:600px){.cal .d{min-height:48px;padding:3px}.cal .ev{font-size:0;height:5px;padding:0}.cal .mais{font-size:10px}}
 /* ---- login e níveis de acesso ---- */
 #login{position:fixed;inset:0;z-index:50;background:var(--brand-deep);display:grid;place-items:center;padding:var(--s4)}
 #login form{width:min(400px,100%);gap:var(--s4)}
@@ -294,6 +306,9 @@ body.p-membro [data-new=member],body.p-membro [data-new=project],body.p-membro [
   <section class="view" id="v-equipamentos">
     <header class="ph"><div><p class="eyebrow">Setor</p><h1>Equipamentos</h1><p class="lead">Retirada e devolução dos equipamentos do setor.</p></div><div class="acts-h"><button class="gh" id="imp" type="button">Colar da planilha</button><button class="gh" data-new="equipment" type="button">Novo equipamento</button><button class="gh" data-new="booking" type="button">Reservar</button><button data-new="usage" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar saída</button></div></header>
     <article class="card" id="resBox"><div class="ch"><div><h2>Reservas</h2><p class="sub">Cronograma dos próximos dias</p></div></div><div class="rows" id="res"></div></article>
+    <article class="card" id="calBox" style="margin-top:var(--s4)"><div class="ch" style="align-items:center;flex-wrap:wrap;gap:var(--s3)"><div><h2>Calendário de reservas</h2><p class="sub" id="calSub"></p></div><div class="calnav"><select id="cf" aria-label="Escolha o equipamento"><option value="">Todos os equipamentos</option></select><span class="mes"><button class="ib" data-calm="-1" type="button" aria-label="Mês anterior" title="Mês anterior">‹</button><strong id="calM" aria-live="polite"></strong><button class="ib" data-calm="1" type="button" aria-label="Próximo mês" title="Próximo mês">›</button></span></div></div>
+    <div class="legenda"><span><i class="dot ok"></i>Reservado</span><span><i class="dot w"></i>Em uso (saída registrada)</span></div>
+    <div class="cal" id="cal"></div><div class="rows" id="calL"></div></article>
     <div class="grid" id="eqs" style="margin-top:var(--s4)"></div>
     <article class="card tbl"><div class="ch" style="align-items:center"><h2>Histórico de uso</h2><select id="uf" aria-label="Filtrar por equipamento" style="width:auto;max-width:260px"><option value="">Todos os equipamentos</option></select></div>
     <table class="stack"><thead><tr><th>Saída</th><th>Entrega</th><th>Equipamento</th><th>Discente</th><th>Experimento</th><th></th></tr></thead><tbody id="utb"></tbody></table></article>
@@ -930,12 +945,50 @@ const Telas = {
       return `<article class="card eq ${cls}">${st}<div><h3>${esc(e.name)}</h3><p class="sub">${[e.kind, e.code && 'Nº ' + e.code].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</p></div>`
         + (reservaHoje(e.id) ? `<p class="sub">Reservado hoje por ${esc(curto(reservaHoje(e.id).who))}</p>` : '')
         + (u ? `<div class="with">${UI.avatar(membro(u.who), 'sm')}<span class="tx"><strong>Com ${esc(curto(u.who))}</strong><small>${u.mode ? esc(u.mode) + ' · ' : ''}desde ${br(u.out)}${u.exp || u.purpose ? ' · ' + esc(u.exp || u.purpose) : ''}</small></span></div>` : '')
-        + `<div class="foot">${acao}${UI.editar('equipment', e.id)}</div></article>`;
+        + `<div class="foot">${acao}<span style="display:flex;gap:var(--s2)"><button class="gh sm" data-agenda="${esc(e.id)}" type="button">Agenda</button>${UI.editar('equipment', e.id)}</span></div></article>`;
     }).join('') || '<article class="card"><h3>Nenhum equipamento cadastrado</h3><p class="empty">Use “Colar da planilha” para trazer a lista do Excel de uma vez, ou cadastre um por um.</p></article>';
     const f = $('uf').value;
     const L = S.usage.filter(u => !f || u.eq === f).sort((a, b) => a.out < b.out ? 1 : -1);
     $('utb').innerHTML = L.map(u => `<tr><td>${br(u.out)}</td><td>${u.in ? br(u.in) : UI.pill('Em uso', 'w')}${u.issue === 'Sim' ? `<br>${UI.pill('Problema', 'r')}` : ''}</td><td>${esc(eqName(u.eq))}${u.mode ? `<br><small class="mute">${esc(u.mode)}</small>` : ''}${u.issue === 'Sim' && u.notes ? `<br><small style="color:var(--red)">${esc(u.notes)}</small>` : ''}</td><td>${UI.pessoa(u.who, '—')}</td><td>${esc(u.exp || u.purpose) || '<span class="empty">—</span>'}</td><td style="text-align:right">${UI.editar('usage', u.id)}</td></tr>`).join('')
       || '<tr><td data-l="" colspan="6" class="empty">Nenhum uso registrado.</td></tr>';
+    Calendario.render();
+  }
+};
+
+/* calendário: reservas e períodos de uso, por mês; filtro por equipamento */
+let calM = today().slice(0, 7), calDia = '';
+const Calendario = {
+  doDia: (d, eq, hoje = today()) => [
+    ...S.bookings.filter(b => b.date === d && (!eq || b.eq === eq)).map(b => ({k:'res', eq:b.eq, who:b.who, notes:b.notes, b})),
+    ...S.usage.filter(u => (!eq || u.eq === eq) && u.out && u.out <= d && d <= (u.in || hoje)).map(u => ({k:'uso', eq:u.eq, who:u.who, notes:u.exp || u.purpose}))
+  ],
+  dias: () => {
+    const [y, m] = calM.split('-').map(Number), ini = new Date(y, m - 1, 1, 12);
+    ini.setDate(1 - ini.getDay());
+    const L = Array.from({length:42}, (_, i) => { const x = new Date(ini); x.setDate(ini.getDate() + i); return iso(x); });
+    return L[35].slice(0, 7) === calM ? L : L.slice(0, 35);
+  },
+  mudarMes: n => { const [y, m] = calM.split('-').map(Number); calM = iso(new Date(y, m - 1 + n, 1, 12)).slice(0, 7); calDia = ''; Calendario.render(); },
+  render(){
+    const eq = $('cf').value, hoje = today(), rot = x => eq ? curto(x.who) : eqName(x.eq);
+    const [y, m] = calM.split('-').map(Number);
+    const nm = new Date(y, m - 1, 1, 12).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+    $('calM').textContent = nm[0].toUpperCase() + nm.slice(1);
+    const dias = Calendario.dias();
+    $('cal').innerHTML = ['dom','seg','ter','qua','qui','sex','sáb'].map(w => `<div class="wd">${w}</div>`).join('') + dias.map(d => {
+      const ev = Calendario.doDia(d, eq, hoje), cls = [d.slice(0, 7) !== calM && 'fora', d === hoje && 'hoje', d === calDia && 'sel'].filter(Boolean).join(' ');
+      return `<button class="d ${cls}" data-dia="${d}" type="button" aria-label="${br(d)}: ${ev.length} ${ev.length === 1 ? 'item' : 'itens'}"><span class="n">${+d.slice(8)}</span>`
+        + ev.slice(0, 3).map(x => `<span class="ev${x.k === 'uso' ? ' uso' : ''}">${esc(rot(x))}</span>`).join('') + (ev.length > 3 ? `<span class="mais">+${ev.length - 3}</span>` : '') + '</button>';
+    }).join('');
+    const doMes = dias.filter(d => d.slice(0, 7) === calM), lista = calDia ? [calDia] : doMes;
+    const nRes = doMes.reduce((n, d) => n + Calendario.doDia(d, eq, hoje).filter(x => x.k === 'res').length, 0);
+    $('calSub').textContent = (eq ? eqName(eq) + ': ' : '') + nRes + (nRes === 1 ? ' reserva' : ' reservas') + ' neste mês' + (calDia ? ' · mostrando ' + br(calDia) : '');
+    // com todos os equipamentos o mês inteiro fica longo demais: a lista só aparece ao tocar num dia
+    if (!eq && !calDia) { $('calL').innerHTML = UI.vazio('Toque num dia para ver as reservas, ou escolha um equipamento para ver todas as datas dele.'); return; }
+    $('calL').innerHTML = lista.map(d => {
+      const ev = Calendario.doDia(d, eq, hoje); if (!ev.length) return '';
+      return `<div class="day">${esc(Prazos.rotulo(d, hoje))}</div>` + ev.map(x => `<div class="row"><i class="dot ${x.k === 'uso' ? 'w' : 'ok'}"></i><span class="tx"><strong>${esc(eqName(x.eq))}</strong><small>${x.k === 'uso' ? 'Em uso' : 'Reserva'} · ${esc(curto(x.who) || '—')}${x.notes ? ' · ' + esc(x.notes) : ''}</small></span>${x.b && podeAlterarReserva(x.b) ? UI.editar('booking', x.b.id, 'Editar reserva') : ''}</div>`).join('');
+    }).join('') || UI.vazio(calDia ? 'Nada marcado neste dia.' : 'Nenhuma reserva neste mês.');
   }
 };
 
@@ -945,6 +998,7 @@ function fillFilters(){
   keep('tf', '<option value="">Todos</option>' + opts(S.members.map(m => [m.id, m.name])));
   $('dlPessoas').innerHTML = opts(S.members.map(m => m.name));
   keep('uf', '<option value="">Todos os equipamentos</option>' + opts(S.equipment.map(e => [e.id, e.name])));
+  keep('cf', '<option value="">Todos os equipamentos</option>' + opts(S.equipment.map(e => [e.id, e.name])));
 }
 function renderAll(){ fillFilters(); for (const v of ['painel', 'membros', 'projetos', 'tarefas', 'reunioes', 'equipamentos']) Telas[v](); }
 
@@ -966,12 +1020,16 @@ document.addEventListener('click', e => {
   else if ('meet' in d) openMeet();
   else if (d.take) openForm('usage', null, {eq:d.take, out:today()});
   else if (d.ret) { openForm('usage', d.ret); $('dT').textContent = 'Registrar entrega'; if (!$('f_in').value) $('f_in').value = today(); }
+  else if (d.calm) Calendario.mudarMes(+d.calm);
+  else if (d.dia) { calDia = calDia === d.dia ? '' : d.dia; Calendario.render(); }
+  else if (d.agenda) { $('cf').value = d.agenda; calDia = ''; Calendario.render(); $('calBox').scrollIntoView({behavior:'smooth', block:'start'}); }
   else if (d.mv) { const [id,dir] = d.mv.split(':'), t = S.tasks.find(x=>x.id===id), i = ST.findIndex(s=>s[0]===t.status); t.status = ST[Math.max(0,Math.min(2,i+ +dir))][0]; stamp(t); renderAll(); save(); }
 });
 $('mq').addEventListener('input', Telas.membros);
 $('pf').addEventListener('change', Telas.projetos);
 $('tf').addEventListener('change', Telas.tarefas);
 $('uf').addEventListener('change', Telas.equipamentos);
+$('cf').addEventListener('change', () => { calDia = ''; Calendario.render(); });
 $('imp').addEventListener('click', () => { $('impT').value=''; $('dImp').showModal(); });
 $('impX').addEventListener('click', () => $('dImp').close());
 $('fImp').addEventListener('submit', e => {
