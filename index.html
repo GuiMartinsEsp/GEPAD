@@ -238,7 +238,6 @@ body.ro [data-new],body.ro [data-ed],body.ro [data-meet],body.ro [data-take],bod
 /* ---- login e níveis de acesso ---- */
 #login{position:fixed;inset:0;z-index:50;background:var(--brand-deep);display:grid;place-items:center;padding:var(--s4)}
 #login form{width:min(400px,100%);gap:var(--s4)}
-#otPasso2[hidden]{display:none!important}
 body.p-membro [data-new]:not([data-new=usage]):not([data-new=booking]),body.p-membro [data-meet],body.p-membro [data-mv],body.p-membro #imp,
 body.p-membro [data-ed]:not([data-ed^="usage:"]):not([data-ed^="booking:"]),body.p-membro #tabs a[href="#projetos"]{display:none!important}
 </style>
@@ -319,18 +318,16 @@ body.p-membro [data-ed]:not([data-ed^="usage:"]):not([data-ed^="booking:"]),body
   <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" required></label>
   <button id="lgBtn" type="submit">Entrar</button>
   <p id="lgMsg" class="sub" role="alert" style="text-align:center"></p>
-  <button type="button" class="ln" id="lgNovo">Primeiro acesso ou esqueci a senha</button>
+  <button type="button" class="ln" id="lgNovo">Primeiro acesso</button>
+  <p class="sub" style="text-align:center">Esqueceu a senha? Peça à coordenação para liberar um novo primeiro acesso.</p>
 </form>
 <form id="otpForm" class="card" hidden>
   <h1 style="font-size:24px">Primeiro acesso</h1>
-  <p class="sub">Enviamos um código para o seu e-mail. Use o e-mail cadastrado no GEPAD.</p>
+  <p class="sub">Use o e-mail cadastrado no GEPAD e o código do núcleo que a coordenação passou. Você cria a sua senha aqui.</p>
   <label>E-mail<input id="otEmail" type="email" autocomplete="username" required></label>
-  <button type="button" id="otEnviar">Enviar código</button>
-  <div id="otPasso2" hidden style="display:grid;gap:var(--s4)">
-    <label>Código recebido no e-mail<input id="otCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
-    <label>Crie sua senha (mínimo 8 caracteres)<input id="otSenha" type="password" autocomplete="new-password" minlength="8"></label>
-    <button type="submit" id="otBtn">Confirmar e entrar</button>
-  </div>
+  <label>Código do núcleo<input id="otCodigo" autocomplete="off" autocapitalize="none" required></label>
+  <label>Crie sua senha (mínimo 8 caracteres)<input id="otSenha" type="password" autocomplete="new-password" minlength="8" required></label>
+  <button type="submit" id="otBtn">Criar senha e entrar</button>
   <p id="otMsg" class="sub" role="alert"></p>
   <button type="button" class="ln" id="otVoltar">Voltar para o login</button>
 </form></div>
@@ -515,41 +512,33 @@ $('lgForm').addEventListener('submit', async e => {
   if (error) return Auth.tela(/Invalid login/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message);
   await Auth.entrar(data.session);
 });
-// primeiro acesso / esqueci a senha: código de 6 dígitos no e-mail (o link do e-mail não é usado, porque filtros de e-mail abrem links sozinhos)
+// primeiro acesso: e-mail liberado em "acessos" + código do núcleo; o banco confere tudo e só vale para quem ainda não criou senha
+const RESP = {
+  nao_confere:'E-mail ou código do núcleo não conferem. Confira com a coordenação.',
+  ja_ativo:'Este e-mail já tem senha. Entre pelo login; se esqueceu, peça à coordenação para liberar um novo primeiro acesso.',
+  senha_curta:'A senha precisa de pelo menos 8 caracteres.'
+};
 const Otp = {
   msg: t => { $('otMsg').textContent = t; },
-  abrir: () => { $('lgForm').hidden = true; $('otpForm').hidden = false; $('otEmail').value = $('lgEmail').value; $('otPasso2').hidden = true; Otp.msg(''); },
+  abrir: () => { $('lgForm').hidden = true; $('otpForm').hidden = false; $('otEmail').value = $('lgEmail').value; Otp.msg(''); },
   fechar: () => { $('otpForm').hidden = true; $('lgForm').hidden = false; },
-  enviar: async () => {
-    const email = $('otEmail').value.trim().toLowerCase();
-    if (!email) return Otp.msg('Digite o seu e-mail.');
-    $('otEnviar').disabled = true; Otp.msg('Conferindo…');
-    try {
-      const {data:liberado, error:e1} = await sb.rpc('email_liberado', {p_email:email});
-      if (e1) throw e1;
-      if (!liberado) return Otp.msg('Este e-mail não está liberado no GEPAD. Peça à coordenação para incluir.');
-      const {error} = await sb.auth.signInWithOtp({email, options:{shouldCreateUser:true}});
-      if (error) throw error;
-      $('otPasso2').hidden = false; $('otCodigo').focus();
-      Otp.msg('Código enviado para ' + email + '. Confira também o spam. Ele vale por 1 hora.');
-    } catch (e) { Otp.msg(/rate|seconds/i.test(e.message || '') ? 'Aguarde um minuto antes de pedir outro código.' : 'Não foi possível enviar: ' + (e.message || e)); }
-    finally { $('otEnviar').disabled = false; }
-  },
   confirmar: async () => {
-    const email = $('otEmail').value.trim().toLowerCase(), token = $('otCodigo').value.trim(), senha = $('otSenha').value;
-    if (senha.length < 8) return Otp.msg('A senha precisa de pelo menos 8 caracteres.');
-    $('otBtn').disabled = true; Otp.msg('Confirmando…');
-    const {data, error} = await sb.auth.verifyOtp({email, token, type:'email'});
-    if (error) { $('otBtn').disabled = false; return Otp.msg('Código inválido ou vencido. Peça outro.'); }
-    const {error:e2} = await sb.auth.updateUser({password:senha});
-    $('otBtn').disabled = false;
-    if (e2) Otp.msg('Entrou, mas a senha não foi salva: ' + e2.message + '. Troque depois no botão da conta.');
-    Otp.fechar(); await Auth.entrar(data.session);
+    const email = $('otEmail').value.trim().toLowerCase(), senha = $('otSenha').value;
+    if (senha.length < 8) return Otp.msg(RESP.senha_curta);
+    $('otBtn').disabled = true; Otp.msg('Conferindo…');
+    try {
+      const {data, error} = await sb.rpc('primeiro_acesso', {p_email:email, p_codigo:$('otCodigo').value.trim(), p_senha:senha});
+      if (error) throw error;
+      if (data !== 'ok') return Otp.msg(RESP[data] || 'Não deu certo: ' + data);
+      const r = await sb.auth.signInWithPassword({email, password:senha});
+      if (r.error) throw r.error;
+      Otp.fechar(); await Auth.entrar(r.data.session);
+    } catch (e) { Otp.msg('Não foi possível concluir: ' + (e.message || e)); }
+    finally { $('otBtn').disabled = false; }
   }
 };
 $('lgNovo').addEventListener('click', Otp.abrir);
 $('otVoltar').addEventListener('click', Otp.fechar);
-$('otEnviar').addEventListener('click', Otp.enviar);
 $('otpForm').addEventListener('submit', e => { e.preventDefault(); Otp.confirmar(); });
 $('syncBtn').addEventListener('click', () => $('dConta').showModal());
 $('cSync').addEventListener('click', () => { $('dConta').close(); status('Sincronizando…'); pull(); });
