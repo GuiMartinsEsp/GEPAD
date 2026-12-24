@@ -238,8 +238,7 @@ body.ro [data-new],body.ro [data-ed],body.ro [data-meet],body.ro [data-take],bod
 /* ---- login e níveis de acesso ---- */
 #login{position:fixed;inset:0;z-index:50;background:var(--brand-deep);display:grid;place-items:center;padding:var(--s4)}
 #login form{width:min(400px,100%);gap:var(--s4)}
-body.p-membro [data-new]:not([data-new=usage]):not([data-new=booking]),body.p-membro [data-meet],body.p-membro [data-mv],body.p-membro #imp,
-body.p-membro [data-ed]:not([data-ed^="usage:"]):not([data-ed^="booking:"]),body.p-membro #tabs a[href="#projetos"]{display:none!important}
+body.p-membro [data-new=member],body.p-membro [data-new=project],body.p-membro [data-ed^="member:"],body.p-membro [data-ed^="project:"]{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.webmanifest?v=2">
@@ -377,7 +376,7 @@ const FORMS = {
 /* ---------- salvar: aparelho + banco do GEPAD (Supabase, com login por e-mail) ---------- */
 const LS_KEY = 'gepad.state', PAPEL_KEY = 'gepad.papel';
 const sb = window.supabase.createClient(GEPAD_SUPABASE.url, GEPAD_SUPABASE.key);
-let dirty = false, busy = false, pushT = null, PAPEL = null, MEU = null, enviado = {};   // enviado: id → u já gravado no banco
+let dirty = false, busy = false, pushT = null, PAPEL = null, MEU = null, EU = null, enviado = {}, dono = {};   // dono: id da reserva → e-mail de quem criou (gravado pelo banco)   // enviado: id → u já gravado no banco
 const RO = false;
 try { const l = JSON.parse(localStorage.getItem(LS_KEY)); if (l && l.members) S = l; } catch {}
 S.del ||= {};
@@ -408,12 +407,14 @@ const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 // banco: uma linha por item (tabela itens); apagar = marcar "apagado" com a hora, para os outros aparelhos saberem
 const Banco = {
   ler: async () => {
-    const {data, error} = await sb.from('itens').select('id,tipo,dados,u,apagado');
+    let {data, error} = await sb.from('itens').select('id,tipo,dados,u,apagado,criado_por');
+    if (error?.code === '42703') ({data, error} = await sb.from('itens').select('id,tipo,dados,u,apagado'));   // banco ainda sem a coluna do dono
     if (error) throw error;
     const R = {del:{}};
     for (const L of LISTS) R[L] = [];
     for (const r of data) {
       enviado[r.id] = r.u;
+      if (r.tipo === 'bookings' && 'criado_por' in r) dono[r.id] = r.criado_por;
       if (r.apagado) R.del[r.id] = r.u;
       else if (r.tipo === 'meeting') R.meeting = {...r.dados, u:r.u};
       else R[r.tipo]?.push(r.dados);
@@ -427,12 +428,12 @@ const Banco = {
     const apagar = Object.entries(S.del).filter(([id, u]) => u > (enviado[id] || 0));
     return {linhas, apagar};
   },
-  // devolve quantas alterações o banco recusou (sem permissão para aquele tipo de item)
+  // devolve os ids das alterações que o banco recusou (sem permissão para aquele item)
   gravar: async () => {
     const {linhas, apagar} = Banco.pendentes();
-    let recusadas = 0;
+    const recusadas = [];
     const umaPorUma = async () => {
-      for (const l of linhas) { const {error} = await sb.from('itens').upsert(l); if (error) { if (error.code !== '42501') throw error; recusadas++; } enviado[l.id] = l.u; }
+      for (const l of linhas) { const {error} = await sb.from('itens').upsert(l); if (error) { if (error.code !== '42501') throw error; recusadas.push(l.id); } enviado[l.id] = l.u; }
     };
     if (linhas.length) {
       const {error} = await sb.from('itens').upsert(linhas);
@@ -440,10 +441,32 @@ const Banco = {
       else if (error.code === '42501') await umaPorUma();
       else throw error;
     }
-    for (const [id, u] of apagar) { const {error} = await sb.from('itens').update({apagado:true, u}).eq('id', id); if (error && error.code !== '42501') throw error; enviado[id] = u; }
+    for (const [id, u] of apagar) {
+      const {data, error} = await sb.from('itens').update({apagado:true, u}).eq('id', id).select('id');
+      if (error && error.code !== '42501') throw error;
+      if (error || !data.length) recusadas.push(id);   // sem permissão o banco não muda nada e não dá erro
+      enviado[id] = u;
+    }
     return recusadas;
+  },
+  // volta os itens recusados para o que está no banco, para o aparelho não ficar com uma versão que ninguém mais vê
+  desfazer: async ids => {
+    const R = await Banco.ler();
+    for (const id of ids) {
+      delete S.del[id];
+      if (R.del[id]) S.del[id] = R.del[id];
+      for (const L of LISTS) {
+        const i = S[L].findIndex(x => x.id === id), remoto = R[L].find(x => x.id === id);
+        if (i >= 0) S[L].splice(i, 1);
+        if (remoto) S[L].push(remoto);
+      }
+      if (id === 'meeting' && R.meeting) S.meeting = R.meeting;
+    }
+    keepLocal(); renderAll();
   }
 };
+// reserva: membro só altera as que ele criou; as da planilha (sem dono) só a pós e o admin
+const podeAlterarReserva = b => PAPEL !== 'membro' || !(b.id in dono) || dono[b.id] === EU;
 function fail(e){
   console.warn(e);
   status(navigator.onLine ? 'Não sincronizou, tentando de novo' : 'Sem internet, salvo no aparelho');
@@ -458,7 +481,11 @@ async function push(){
   if (!PAPEL || !dirty) return;
   if (busy) { clearTimeout(pushT); pushT = setTimeout(push, 1500); return; }
   busy = true; dirty = false;
-  try { const n = await Banco.gravar(); status(n ? 'Sem permissão para ' + n + (n > 1 ? ' alterações' : ' alteração') : 'Sincronizado às ' + hhmm()); }
+  try {
+    const ids = await Banco.gravar(), n = ids.length;
+    if (n) await Banco.desfazer(ids);
+    status(n ? 'Sem permissão para ' + n + (n > 1 ? ' alterações, desfeitas' : ' alteração, desfeita') : 'Sincronizado às ' + hhmm());
+  }
   catch (e) { dirty = true; fail(e); } finally { busy = false; }
 }
 async function pull(){
@@ -496,7 +523,7 @@ const Auth = {
       try { acesso = JSON.parse(localStorage.getItem(PAPEL_KEY)); } catch {}
       if (!acesso) return Auth.tela('Sem conexão com o servidor. Tente de novo.');
     }
-    PAPEL = acesso.papel; MEU = acesso.membro_id;
+    PAPEL = acesso.papel; MEU = acesso.membro_id; EU = email;
     document.body.classList.add('p-' + PAPEL);
     $('meuPapel').textContent = '';
     if (MEU) $('papelCss').textContent = `body.p-membro.p-membro.p-membro [data-ed="member:${CSS.escape(MEU)}"][data-ed]{display:inline-flex!important}`;
@@ -859,7 +886,7 @@ const Telas = {
     let ultimo = '';
     $('res').innerHTML = prox.slice(0, 12).map(b => {
       const cab = b.date !== ultimo ? `<div class="day">${esc(Prazos.rotulo(b.date, hoje))}</div>` : ''; ultimo = b.date;
-      return cab + `<div class="row">${UI.avatar(membro(b.who), 'sm')}<span class="tx"><strong>${esc(eqName(b.eq))}</strong><small>${esc(curto(b.who))}${b.notes ? ' · ' + esc(b.notes) : ''}</small></span>${UI.editar('booking', b.id, 'Editar reserva')}</div>`;
+      return cab + `<div class="row">${UI.avatar(membro(b.who), 'sm')}<span class="tx"><strong>${esc(eqName(b.eq))}</strong><small>${esc(curto(b.who))}${b.notes ? ' · ' + esc(b.notes) : ''}</small></span>${podeAlterarReserva(b) ? UI.editar('booking', b.id, 'Editar reserva') : ''}</div>`;
     }).join('') || UI.vazio('Nenhuma reserva nos próximos dias. Use “Reservar” para marcar um equipamento.');
     $('eqs').innerHTML = S.equipment.map(e => {
       const u = ou.find(x => x.eq === e.id);
@@ -889,7 +916,7 @@ function renderAll(){ fillFilters(); for (const v of ['painel', 'membros', 'proj
 /* ---------- tabs ---------- */
 const VIEWS = ['painel','membros','projetos','tarefas','reunioes','equipamentos'];
 function route(){
-  const h = location.hash.slice(1), v = VIEWS.includes(h) && !(PAPEL === 'membro' && h === 'projetos') ? h : 'painel';
+  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'painel';
   for (const x of VIEWS) $('v-'+x).classList.toggle('on', x===v);
   for (const a of $('tabs').children) a.getAttribute('href')==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
 }
