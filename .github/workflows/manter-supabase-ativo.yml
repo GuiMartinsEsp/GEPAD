@@ -1,10 +1,10 @@
 # Mantém o projeto Supabase do GEPAD ativo: o plano gratuito pausa após 7 dias sem uso do banco.
-# Uma vez por dia faz uma chamada leve ao banco com a chave pública (não lê nenhum dado).
+# Quatro vezes por dia faz uma chamada leve ao banco com a chave pública (não lê nenhum dado).
 # Se falhar, o GitHub manda e-mail para o dono do repositório. Projeto já pausado: reative em supabase.com/dashboard.
 name: Manter Supabase ativo
 on:
   schedule:
-    - cron: "17 11 * * *"   # todo dia, 8h17 em Brasília
+    - cron: "17 2,8,14,20 * * *"   # 4x por dia (23h17, 5h17, 11h17, 17h17 em Brasília)
   workflow_dispatch:
 jobs:
   ping:
