@@ -6,147 +6,932 @@
 <title>GEPAD</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1d6a43">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GEPAD">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/favicon.png?v=2">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; --dark: #1d6a43; --accent: #d4f06b; --ink: #151A12; --muted: #5B6356; --line: #E4E7DF; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body { font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--dark); color: var(--ink);
-    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: max(24px, env(safe-area-inset-top)) 16px 24px; line-height: 1.5; font-size: 15px; }
-  .card { width: 100%; max-width: 430px; background: #fff; border-radius: 24px; padding: 26px 22px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-  .logo { width: 64px; height: 64px; border-radius: 50%; display: block; margin-bottom: 12px; }
-  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.01em; }
-  p { margin: 0 0 12px; }
-  .muted { color: var(--muted); font-size: 13.5px; }
-  #st { color: var(--muted); }
-  #st.err { color: #9B2C1F; }
-  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--dark); border-radius: 50%; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
-  @keyframes r { to { transform: rotate(360deg); } }
-  form { display: grid; gap: 10px; margin-top: 6px; }
-  label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
-  input { font: inherit; font-size: 15px; height: 44px; padding: 0 12px; border: 1.5px solid #D9DED2; border-radius: 12px; color: var(--ink); background: #fff; width: 100%; }
-  input:focus { outline: 2px solid var(--accent); border-color: var(--dark); }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  button { font: inherit; font-weight: 700; font-size: 15px; height: 46px; border-radius: 999px; border: 0; background: var(--accent); color: #1E2B10; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: default; }
-  button.ghost { background: transparent; border: 1.5px solid #D9DED2; color: var(--ink); font-weight: 600; }
-  a { color: #3F6A12; }
-  [hidden] { display: none !important; }
+/* ==== GEPAD · sistema de design ====
+   cor: verde da logo (marca), verde-floresta (navegação), limão (único destaque vivo)
+   superfícies: fundo → cartão → afundado (colunas, linhas em foco)
+   espaço em passos de 4px · raios 8/12/16/22 · três níveis de sombra */
+:root{color-scheme:light dark;
+--brand:#1d6a43;--brand-deep:#0f3a25;--lime:#d4f06b;--on-lime:#10301f;
+--bg:light-dark(#f4f6f3,#0b120e);--surface:light-dark(#ffffff,#131c16);--surface-2:light-dark(#eef2ed,#1a251e);
+--ink:light-dark(#14201a,#e9f1ec);--mute:light-dark(#56675e,#9fb3a8);--line:light-dark(#e1e8e2,#243229);--line-2:light-dark(#c9d5cc,#33453a);
+--accent:light-dark(#1d6a43,#7fd1a0);--red:light-dark(#b3261e,#ff8a80);--amber:light-dark(#8f5400,#f5c26b);--zap:light-dark(#18794a,#6fd39a);
+--ok-bg:light-dark(#e3f1e8,#1b3325);--warn-bg:light-dark(#fff1d6,#382a10);--bad-bg:light-dark(#fde3e1,#3b1a18);--neutral-bg:light-dark(#eceeec,#262d29);
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+--r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-full:999px;
+--e1:0 1px 2px rgb(15 40 25/.05),0 2px 8px rgb(15 40 25/.04);--e2:0 10px 30px rgb(15 40 25/.14);--e3:0 24px 70px rgb(0 0 0/.35);
+--f-head:"Space Grotesk",Inter,sans-serif;--f-body:Inter,system-ui,sans-serif;--side:244px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);overflow-x:clip;display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-head);line-height:1.15;margin:0;letter-spacing:-.01em}
+p{margin:0}
+
+/* ---- navegação lateral (computador) ---- */
+.side{position:sticky;top:0;height:100vh;height:100dvh;background:var(--brand-deep);color:#e6f2ea;display:flex;flex-direction:column;gap:var(--s5);padding:var(--s5) var(--s3)}
+.brand{display:flex;align-items:center;gap:var(--s3);padding:0 var(--s2)}
+.badge{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:3px}
+.logo{width:100%;height:100%;display:block}
+.bt{font:700 20px/1.1 var(--f-head);letter-spacing:.02em}
+.bt small{display:block;font:500 12px/1.3 var(--f-body);letter-spacing:0;color:#a9c9b6;margin-top:2px}
+#tabs{display:flex;flex-direction:column;gap:2px}
+#tabs a{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3);border-radius:var(--r-md);color:#c3dccd;text-decoration:none;font-weight:500;font-size:15px}
+#tabs a:hover{background:rgb(255 255 255/.07);color:#fff}
+#tabs a[aria-current=page]{background:var(--lime);color:var(--on-lime);font-weight:600}
+#tabs svg{width:20px;height:20px;flex:none}
+#tabs .sh{display:none}
+.sync{margin-top:auto;display:flex;align-items:center;justify-content:flex-start;gap:var(--s2);width:100%;min-height:40px;padding:8px var(--s3);border-radius:var(--r-md);background:rgb(255 255 255/.06);border:0;color:#cfe3d6;font:500 13px var(--f-body);text-align:left}
+.sync:hover{background:rgb(255 255 255/.11);filter:none}
+.sdot{width:8px;height:8px;border-radius:50%;background:#8fb39c;flex:none}
+.sync[data-s=ok] .sdot{background:#7be0a2}.sync[data-s=busy] .sdot{background:var(--lime);animation:pulse .8s infinite alternate}.sync[data-s=warn] .sdot{background:#ffb35c}.sync[data-s=ro] .sdot{background:#9ec3ff}
+@keyframes pulse{to{opacity:.3}}
+#st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- página ---- */
+main{padding:var(--s6) clamp(16px,3.5vw,48px) var(--s7);width:100%;max-width:1280px}
+.view{display:none}.view.on{display:block;animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s4);flex-wrap:wrap;margin-bottom:var(--s5)}
+.ph h1{font-size:clamp(26px,3vw,34px)}
+.eyebrow{font:600 12px/1.3 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.lead{color:var(--mute);margin-top:6px}
+.acts-h{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+.acts-h input,.acts-h select{width:auto;min-width:220px}
+
+/* ---- cartões e linhas ---- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--e1);display:flex;flex-direction:column;gap:var(--s3)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3)}
+.ch h2{font-size:18px}.card h3{font-size:17px}
+.sub{color:var(--mute);font-size:13px}
+.count{flex:none;min-width:26px;height:22px;padding:0 8px;border-radius:var(--r-full);background:var(--surface-2);color:var(--mute);font:600 12px/22px var(--f-body);text-align:center}
+.lk{color:var(--accent);font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap;padding:2px 0}.lk:hover{text-decoration:underline}
+.foot{margin-top:auto;display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+.empty{color:var(--mute);font-size:14px}
+.mute{color:var(--mute)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:var(--s3);padding:9px var(--s3);margin:0 calc(-1*var(--s3));border-radius:var(--r-md);color:inherit;text-decoration:none}
+a.row:hover{background:var(--surface-2)}
+.tx{flex:1;display:flex;flex-direction:column}
+.tx strong{font-weight:600;font-size:14.5px;line-height:1.35}
+.tx small{color:var(--mute);font-size:13px;line-height:1.35}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--mute);align-self:flex-start;margin-top:6px}
+.dot.r{background:var(--red)}.dot.w{background:var(--amber)}.dot.ok{background:var(--accent)}.dot.g{background:light-dark(#a7b5ad,#56675e)}
+.day{font:600 11.5px var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin:var(--s3) 0 2px}.day:first-child{margin-top:0}
+
+/* ---- avatar, pill, chip, botão de ícone ---- */
+.av{--h:150;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 var(--f-body);background:light-dark(hsl(var(--h) 40% 88%),hsl(var(--h) 25% 24%));color:light-dark(hsl(var(--h) 55% 24%),hsl(var(--h) 55% 82%))}
+.av.sm{width:26px;height:26px;font-size:10.5px}
+.av.none{background:var(--surface-2);color:var(--mute)}
+.who{display:inline-flex;align-items:center;gap:var(--s2);font-size:13px;font-weight:500}
+.who span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;font:600 12px/1 var(--f-body);padding:5px 10px;border-radius:var(--r-full);background:var(--ok-bg);color:var(--accent);width:fit-content;white-space:nowrap}
+.pill.w{background:var(--warn-bg);color:var(--amber)}.pill.r{background:var(--bad-bg);color:var(--red)}.pill.g{background:var(--neutral-bg);color:var(--mute)}.pill.d{background:var(--on-lime);color:var(--lime)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:var(--mute);white-space:nowrap}
+.chip svg{width:14px;height:14px;flex:none}
+.chip.bad{color:var(--red);font-weight:600}
+.ib{display:inline-grid;place-items:center;width:38px;height:38px;min-height:38px;padding:0;border-radius:var(--r-full);background:transparent;color:var(--mute);border:1px solid transparent;flex:none}
+.ib:hover{background:var(--surface-2);color:var(--ink);filter:none}
+.ib svg{width:18px;height:18px}
+.ib.wa{color:var(--zap)}
+
+/* ---- botões e campos ---- */
+button{font:600 14px var(--f-body);min-height:42px;padding:0 var(--s4);border-radius:var(--r-md);border:1px solid transparent;background:var(--brand);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:filter .15s,background-color .15s}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(1px)}
+button svg{width:16px;height:16px;flex:none}
+button.gh{background:var(--surface);color:var(--ink);border-color:var(--line-2)}
+button.gh:hover{background:var(--surface-2);filter:none}
+button.sm{min-height:34px;padding:0 var(--s3);font-size:13px}
+button.ln{background:none;color:var(--accent);padding:0 6px;min-height:34px}
+button.del{background:none;color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+button.dk{background:var(--on-lime);color:var(--lime)}
+button.dk.o{background:transparent;color:var(--on-lime);border-color:rgb(16 48 31/.4)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-md);padding:9px 12px;width:100%;min-height:42px}
+textarea{min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
+
+/* ---- Painel ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3);margin-bottom:var(--s4)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4);box-shadow:var(--e1);text-decoration:none;color:inherit;display:grid;gap:2px;transition:border-color .15s}
+.kpi:hover{border-color:var(--accent)}
+.kpi .n{font:700 30px/1 var(--f-head)}
+.kpi .l{font-weight:600;font-size:14px;margin-top:6px}
+.kpi small{color:var(--mute);font-size:12px}
+.kpi.bad .n{color:var(--red)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:var(--s4);margin-bottom:var(--s4)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4);align-items:start}
+.meet{background:var(--lime);border:0;color:var(--on-lime);gap:var(--s1);position:relative;overflow:hidden}
+.meet .eyebrow{color:#3e5a1c}
+.meet .when{font:700 clamp(30px,3.6vw,40px)/1.05 var(--f-head);letter-spacing:-.02em}
+.meet .wd{font-weight:600;font-size:16px;margin-top:var(--s1)}
+.meet .pl{font-size:14px;color:#2c4626}
+.meet .foot{padding-top:var(--s4)}
+.meet::after{content:"";position:absolute;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgb(29 106 67/.22) 1.6px,transparent 2.2px) 0 0/15px 15px;pointer-events:none}
+.meet .prev{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid rgb(16 48 31/.18)}
+.meet .prev .eyebrow{margin-bottom:4px}
+.decis{white-space:pre-line;font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+[hidden]{display:none!important}
+
+/* ---- Membros ---- */
+.mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:var(--s4);align-items:start}
+.mg>.k2{grid-column:2;grid-row:1/span 2}
+.ml details{border-radius:var(--r-md);margin:0 calc(-1*var(--s3))}
+.ml details[open]{background:var(--surface-2)}
+.ml summary{display:flex;align-items:center;gap:var(--s3);padding:8px var(--s2) 8px var(--s3);cursor:pointer;list-style:none;min-height:56px;border-radius:var(--r-md)}
+.ml summary::-webkit-details-marker{display:none}
+.ml summary:hover{background:var(--surface-2)}
+.chev{flex:none;width:24px;height:24px;color:var(--mute);display:grid;place-items:center;transition:transform .15s}.chev svg{width:18px;height:18px}
+details[open] .chev{transform:rotate(180deg)}
+.det{padding:0 var(--s3) var(--s3) calc(36px + var(--s3)*2);display:grid;gap:6px;font-size:14px}
+.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:var(--s2)}.kv>span:first-child{color:var(--mute)}
+.det a{color:var(--accent);overflow-wrap:anywhere}
+
+/* ---- Projetos ---- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s4)}
+.proj h3{font-size:18px}
+.desc{font-size:14px}
+.proj .foot,.eq .foot{justify-content:space-between;border-top:1px solid var(--line);padding-top:var(--s3)}
+
+/* ---- Tarefas ---- */
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4);align-items:start}
+.col{background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s3);display:flex;flex-direction:column;gap:var(--s2);min-height:120px}
+.col h2{font-size:15px;display:flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s1) var(--s2)}
+.col h2 .count{margin-left:auto;background:var(--surface)}
+.col>.empty{padding:var(--s2) var(--s1)}
+.cdot{width:8px;height:8px;border-radius:50%}.c0{background:var(--mute)}.c1{background:var(--amber)}.c2{background:var(--accent)}
+.task{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3) var(--s3) var(--s2) var(--s4);display:flex;flex-direction:column;gap:var(--s2);box-shadow:var(--e1)}
+.task.late{box-shadow:inset 3px 0 0 var(--red),var(--e1)}
+.task.done strong{color:var(--mute);text-decoration:line-through}
+.task .tt{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.task .foot,.proj .foot{justify-content:space-between;flex-wrap:nowrap}
+.foot>.who{flex:1 1 auto}
+.mv{display:flex;align-items:center;gap:2px;flex:none}
+
+/* ---- Reuniões ---- */
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--s4);align-items:start}
+.stack-c{display:flex;flex-direction:column;gap:var(--s4)}
+.blk .eyebrow{margin-bottom:2px}.blk p{white-space:pre-line;font-size:14px}
+.bar{display:block;height:6px;border-radius:99px;background:var(--surface-2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+.bar.w i{background:var(--amber)}.bar.r i{background:var(--red)}
+
+/* ---- Equipamentos ---- */
+.eq{box-shadow:inset 0 4px 0 var(--accent),var(--e1)}.eq.out{box-shadow:inset 0 4px 0 var(--amber),var(--e1)}.eq.maint{box-shadow:inset 0 4px 0 var(--red),var(--e1)}
+.with{display:flex;align-items:center;gap:var(--s3);background:var(--surface-2);border-radius:var(--r-md);padding:var(--s2) var(--s3)}
+.tbl{margin-top:var(--s4);padding:var(--s4) var(--s5) var(--s3)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:600 11.5px var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+
+/* ---- diálogos ---- */
+dialog{border:0;border-radius:var(--r-xl);padding:0;width:min(540px,94vw);max-height:90vh;background:var(--surface);color:var(--ink);box-shadow:var(--e3)}
+dialog::backdrop{background:rgb(8 20 13/.5);backdrop-filter:blur(2px)}
+dialog form{padding:var(--s5);display:grid;gap:var(--s4)}
+dialog h3{font-size:22px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+label.ck{display:flex;align-items:center;gap:var(--s2);font-weight:500;color:var(--ink);font-size:14px}
+label.ck input{flex:none;width:20px;height:20px;min-height:0;accent-color:var(--brand)}
+.eqmode{margin:4px 0 6px 28px;width:calc(100% - 28px);min-height:38px;font-size:14px;padding:6px 10px}
+.cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:220px;overflow:auto;padding:4px}
+.acts{display:flex;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;padding-top:var(--s4);border-top:1px solid var(--line)}
+.acts div{display:flex;gap:var(--s2)}
+#updBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;background:var(--lime);color:var(--on-lime);box-shadow:var(--e2);border-radius:var(--r-full);max-width:92vw;white-space:nowrap}
+
+/* ---- modo consulta (chave só de leitura) ---- */
+body.ro [data-new],body.ro [data-ed],body.ro [data-meet],body.ro [data-take],body.ro [data-ret],body.ro [data-mv],body.ro #imp{display:none!important}
+
+/* ---- telas médias ---- */
+@media(max-width:1020px) and (min-width:861px){:root{--side:208px}.bt small{display:none}}
+
+/* ---- celular: barra no topo e abas embaixo ---- */
+@media(max-width:860px){
+  body{display:block}
+  .side{position:sticky;top:0;z-index:6;height:auto;flex-direction:row;align-items:center;gap:var(--s3);padding:calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2)}
+  .brand{padding:0}.badge{width:34px;height:34px;padding:2px}.bt{font-size:18px}.bt small{display:none}
+  .sync{margin:0 0 0 auto;width:auto;max-width:56vw;min-height:34px;padding:6px 12px;border-radius:var(--r-full)}
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;flex-direction:row;gap:0;background:var(--brand-deep);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgb(0 0 0/.18)}
+  #tabs a{flex:1 1 0;flex-direction:column;gap:3px;padding:4px 0;font-size:11px;color:#b9d3c3}
+  #tabs a:hover{background:none}
+  #tabs a[aria-current=page]{background:none;color:#fff}
+  #tabs svg{width:52px;height:30px;padding:4px 0;border-radius:var(--r-full)}
+  #tabs a[aria-current=page] svg{background:var(--lime);color:var(--on-lime)}
+  #tabs .lg{display:none}#tabs .sh{display:block}
+  main{padding:var(--s5) var(--s4) calc(100px + env(safe-area-inset-bottom))}
+  .ph{flex-direction:column;align-items:stretch;gap:var(--s3);margin-bottom:var(--s4)}
+  .acts-h{width:100%}.acts-h>*{flex:1 1 0}.acts-h input,.acts-h select{min-width:0}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cks{grid-template-columns:minmax(0,1fr);max-height:300px}
+  #v-equipamentos .acts-h>[data-new=usage]{order:-1;flex-basis:100%}
+  .hero,.g2,.split,.mg,.kan{grid-template-columns:minmax(0,1fr)}
+  .mg>.k2{grid-column:auto;grid-row:auto}
+  .card{padding:var(--s4)}.tbl{padding:var(--s3) var(--s4)}
+  dialog{margin:auto 0 0;width:100%;max-width:100%;max-height:92vh;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog form{padding:var(--s5) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom))}
+  #updBar{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+/* ---- login e níveis de acesso ---- */
+#login{position:fixed;inset:0;z-index:50;background:var(--brand-deep);display:grid;place-items:center;padding:var(--s4)}
+#login form{width:min(400px,100%);gap:var(--s4)}
+body.p-membro [data-new]:not([data-new=usage]):not([data-new=booking]),body.p-membro [data-meet],body.p-membro [data-mv],body.p-membro #imp,
+body.p-membro [data-ed]:not([data-ed^="usage:"]):not([data-ed^="booking:"]),body.p-membro #tabs a[href="#projetos"]{display:none!important}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="icons/favicon.png?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<script src="supabase.min.js"></script>
+<script src="sb-config.js"></script>
 </head>
 <body>
-<main class="card">
-  <img class="logo" src="icons/icon-192.png?v=2" alt="">
-  <h1>GEPAD</h1>
-  <p id="st"><span class="spin"></span>Abrindo…</p>
-  <button type="button" class="ghost" id="retry" hidden>Tentar de novo</button>
-  <form id="f" hidden autocomplete="off">
-    <p class="muted">O app do GEPAD, com membros, projetos, tarefas, reuniões e equipamentos, fica num repositório privado do GitHub. Conecte uma vez neste aparelho com a sua chave de acesso.</p>
-    <div class="row2">
-      <label>Usuário<input id="owner" autocapitalize="off" spellcheck="false" value="GuiMartinsEsp"></label>
-      <label>Repositório<input id="repo" autocapitalize="off" spellcheck="false" value="GEPAD_data"></label>
+<aside class="side">
+  <div class="brand"><span class="badge"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="10 10 180 180" role="img" aria-label="Logo do GEPAD"><defs><clipPath id="lc"><circle cx="100" cy="110" r="68"/></clipPath></defs><circle cx="100" cy="110" r="68" fill="#1d6a43"/><g clip-path="url(#lc)" stroke="#6fcf97" stroke-width="1" opacity=".75"><path d="M45 30V108M59 30V108M73 30V108M87 30V108M101 30V108M115 30V108M129 30V108M143 30V108M157 30V108M30 70H180M30 84H180M30 98H180M30 112H180"/></g><path d="M42 104C72 104 104 114 113 132L113 156C80 154 54 136 42 104Z" fill="#fff"/><path d="M163 102C150 114 130 120 119 130L117 150C142 146 158 128 163 102Z" fill="#fff"/><path d="M64 112C95 118 113 134 117 157L111 157C106 138 92 124 64 112Z" fill="#1d6a43"/><path d="M149 112C130 118 120 132 117 157L114 157C114 134 128 120 149 112Z" fill="#1d6a43"/><g stroke="#1d6a43" stroke-width="5.4" fill="#1d6a43"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g><g stroke="#fff" stroke-width="2.4" fill="none"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/></g><g stroke="#fff" stroke-width="2.4" fill="#1d6a43"><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g></svg></span><span class="bt">GEPAD<small>Agricultura Digital · UFLA</small></span></div>
+  <nav aria-label="Abas" id="tabs">
+  <a href="#painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="lg">Painel</span><span class="sh">Painel</span></a><a href="#membros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.2 5 2.5 5 5.8"/></svg><span class="lg">Membros</span><span class="sh">Membros</span></a><a href="#projetos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="lg">Projetos</span><span class="sh">Projetos</span></a><a href="#tarefas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 11l2.5 2.5L16 8"/><path d="M8 17h8"/></svg><span class="lg">Tarefas</span><span class="sh">Tarefas</span></a><a href="#reunioes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="lg">Reuniões</span><span class="sh">Reuniões</span></a><a href="#equipamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 9 6 6M15 9l3-3M9 15l-3 3M15 15l3 3"/><circle cx="5" cy="5" r="2.3"/><circle cx="19" cy="5" r="2.3"/><circle cx="5" cy="19" r="2.3"/><circle cx="19" cy="19" r="2.3"/></svg><span class="lg">Equipamentos</span><span class="sh">Equip.</span></a>
+  </nav>
+  <button type="button" class="sync" id="syncBtn" title="Sincronizar agora"><span class="sdot"></span><span id="st" aria-live="polite">Abrindo…</span></button>
+</aside>
+
+<main>
+  <section class="view" id="v-painel">
+    <header class="ph"><div><p class="eyebrow" id="hoje"></p><h1 id="saud">Painel</h1></div><div class="acts-h"><button class="gh" data-new="usage" type="button">Registrar saída</button><button data-new="task" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova tarefa</button></div></header>
+    <div class="kpis" id="pKpi"></div>
+    <div class="hero">
+      <article class="card meet"><p class="eyebrow">Próxima reunião</p><div class="when" id="cd"></div><div class="wd" id="when"></div><p class="pl" id="place"></p><div class="prev" id="pMin"></div><div class="foot"><button class="dk sm" data-new="minute" type="button">Registrar ata</button><button class="dk o sm" data-meet type="button">Editar reunião</button></div></article>
+      <article class="card"><div class="ch"><h2>Precisa de atenção</h2><span class="count" id="pAttN"></span></div><div class="rows" id="pAtt"></div></article>
     </div>
-    <label>Chave de acesso (token)<input type="password" id="token" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
-    <p class="muted">Crie a chave em <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained tokens</a>: só o repositório GEPAD_data, permissão <b>Contents: Read and write</b> para editar, ou <b>Read-only</b> para só consultar. A chave fica guardada só neste aparelho.</p>
-    <button type="submit" id="go">Conectar</button>
-  </form>
+    <div class="g2">
+      <article class="card"><div class="ch"><h2>Próximos 7 dias</h2><a href="#tarefas" class="lk">Tarefas</a></div><div class="rows" id="pWeek"></div></article>
+      <article class="card"><div class="ch"><div><h2>Equipamentos</h2><p class="sub" id="pEqSum"></p></div><a href="#equipamentos" class="lk">Ver tudo</a></div><div class="rows" id="pEq"></div></article>
+    </div>
+  </section>
+
+  <section class="view" id="v-membros">
+    <header class="ph"><div><p class="eyebrow">Equipe</p><h1>Membros</h1><p class="lead" id="mCount"></p></div><div class="acts-h"><input id="mq" type="search" placeholder="Buscar" aria-label="Buscar membros"><button data-new="member" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button></div></header>
+    <div class="mg" id="mDirs"></div>
+  </section>
+
+  <section class="view" id="v-projetos">
+    <header class="ph"><div><p class="eyebrow">Pesquisa</p><h1>Projetos</h1><p class="lead">Mestrado, doutorado, iniciação científica, extensão e eventos.</p></div><div class="acts-h"><select id="pf" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select><button data-new="project" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo projeto</button></div></header>
+    <div class="grid" id="pg"></div>
+  </section>
+
+  <section class="view" id="v-tarefas">
+    <header class="ph"><div><p class="eyebrow">Rotina</p><h1>Tarefas</h1><p class="lead">Quem faz o quê e até quando.</p></div><div class="acts-h"><select id="tf" aria-label="Filtrar por responsável"><option value="">Todos</option></select><button data-new="task" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova tarefa</button></div></header>
+    <div class="kan" id="kan"></div>
+  </section>
+
+  <section class="view" id="v-reunioes">
+    <header class="ph"><div><p class="eyebrow">Reunião semanal</p><h1>Reuniões</h1><p class="lead" id="rSub"></p></div><div class="acts-h"><button class="gh" data-meet type="button">Dia e local</button><button data-new="minute" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova ata</button></div></header>
+    <div class="split"><div class="stack-c" id="mins"></div>
+      <article class="card" id="freqBox"><div class="ch"><div><h2>Frequência</h2><p class="sub" id="freqSub"></p></div></div><div class="rows" id="freq"></div></article></div>
+  </section>
+
+  <section class="view" id="v-equipamentos">
+    <header class="ph"><div><p class="eyebrow">Setor</p><h1>Equipamentos</h1><p class="lead">Retirada e devolução dos equipamentos do setor.</p></div><div class="acts-h"><button class="gh" id="imp" type="button">Colar da planilha</button><button class="gh" data-new="equipment" type="button">Novo equipamento</button><button class="gh" data-new="booking" type="button">Reservar</button><button data-new="usage" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar saída</button></div></header>
+    <article class="card" id="resBox"><div class="ch"><div><h2>Reservas</h2><p class="sub">Cronograma dos próximos dias</p></div></div><div class="rows" id="res"></div></article>
+    <div class="grid" id="eqs" style="margin-top:var(--s4)"></div>
+    <article class="card tbl"><div class="ch" style="align-items:center"><h2>Histórico de uso</h2><select id="uf" aria-label="Filtrar por equipamento" style="width:auto;max-width:260px"><option value="">Todos os equipamentos</option></select></div>
+    <table class="stack"><thead><tr><th>Saída</th><th>Entrega</th><th>Equipamento</th><th>Discente</th><th>Experimento</th><th></th></tr></thead><tbody id="utb"></tbody></table></article>
+  </section>
 </main>
+
+<dialog id="dlg"><form id="frm" method="dialog"><h3 id="dT"></h3><div id="dF" style="display:grid;gap:14px"></div>
+  <div class="acts"><button class="del" id="dDel" type="button">Excluir</button><div><button class="gh" type="button" id="dX">Cancelar</button><button type="submit">Salvar</button></div></div></form></dialog>
+
+<dialog id="dImp"><form id="fImp" method="dialog"><h3>Colar da planilha</h3>
+  <p class="sub" style="font-size:14px">Copie as linhas no Excel e cole aqui. Colunas na ordem: equipamento, tipo, patrimônio. Linhas com nome repetido são ignoradas.</p>
+  <textarea id="impT" style="min-height:180px" placeholder="Drone DJI Mavic 3M&#9;Drone&#9;123456"></textarea>
+  <div class="acts"><span></span><div><button class="gh" type="button" id="impX">Cancelar</button><button type="submit">Importar</button></div></div></form></dialog>
+
+<datalist id="dlPessoas"></datalist>
+<div id="login" hidden><form id="lgForm" class="card">
+  <span class="badge" style="width:72px;height:72px;align-self:center"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="10 10 180 180" role="img" aria-label="Logo do GEPAD"><defs><clipPath id="lc2"><circle cx="100" cy="110" r="68"/></clipPath></defs><circle cx="100" cy="110" r="68" fill="#1d6a43"/><g clip-path="url(#lc2)" stroke="#6fcf97" stroke-width="1" opacity=".75"><path d="M45 30V108M59 30V108M73 30V108M87 30V108M101 30V108M115 30V108M129 30V108M143 30V108M157 30V108M30 70H180M30 84H180M30 98H180M30 112H180"/></g><path d="M42 104C72 104 104 114 113 132L113 156C80 154 54 136 42 104Z" fill="#fff"/><path d="M163 102C150 114 130 120 119 130L117 150C142 146 158 128 163 102Z" fill="#fff"/><path d="M64 112C95 118 113 134 117 157L111 157C106 138 92 124 64 112Z" fill="#1d6a43"/><path d="M149 112C130 118 120 132 117 157L114 157C114 134 128 120 149 112Z" fill="#1d6a43"/><g stroke="#1d6a43" stroke-width="5.4" fill="#1d6a43"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g><g stroke="#fff" stroke-width="2.4" fill="none"><path d="M124 61L97 31M124 61L88 61M124 61L170 63M124 61L143 83"/></g><g stroke="#fff" stroke-width="2.4" fill="#1d6a43"><circle cx="124" cy="61" r="7"/><ellipse cx="97" cy="30" rx="6" ry="5.5"/><ellipse cx="87" cy="61" rx="5" ry="3.8"/><ellipse cx="170" cy="63" rx="5.5" ry="4.5"/><ellipse cx="143" cy="84" rx="4.8" ry="3.6"/></g></svg></span>
+  <h1 style="text-align:center;font-size:26px">GEPAD</h1>
+  <p class="sub" style="text-align:center">Grupo de Estudos e Pesquisa em Agricultura Digital · UFLA</p>
+  <label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label>
+  <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" required></label>
+  <button id="lgBtn" type="submit">Entrar</button>
+  <p id="lgMsg" class="sub" role="alert" style="text-align:center"></p>
+  <button type="button" class="ln" id="lgNovo">Primeiro acesso</button>
+  <p class="sub" style="text-align:center">Esqueceu a senha? Peça à coordenação para liberar um novo primeiro acesso.</p>
+</form>
+<form id="otpForm" class="card" hidden>
+  <h1 style="font-size:24px">Primeiro acesso</h1>
+  <p class="sub">Use o e-mail cadastrado no GEPAD e o código do núcleo que a coordenação passou. Você cria a sua senha aqui.</p>
+  <label>E-mail<input id="otEmail" type="email" autocomplete="username" required></label>
+  <label>Código do núcleo<input id="otCodigo" autocomplete="off" autocapitalize="none" required></label>
+  <label>Crie sua senha (mínimo 8 caracteres)<input id="otSenha" type="password" autocomplete="new-password" minlength="8" required></label>
+  <button type="submit" id="otBtn">Criar senha e entrar</button>
+  <p id="otMsg" class="sub" role="alert"></p>
+  <button type="button" class="ln" id="otVoltar">Voltar para o login</button>
+</form></div>
+<dialog id="dConta"><form method="dialog" style="padding:var(--s5);display:grid;gap:var(--s3)"><h3>Sua conta</h3>
+  <p><strong id="cEmail"></strong><br><span class="sub" id="cPapel"></span><span id="meuPapel"></span></p>
+  <button type="button" class="gh" id="cSync">Sincronizar agora</button>
+  <label>Nova senha<input id="cNova" type="password" autocomplete="new-password" minlength="8"></label>
+  <button type="button" class="gh" id="cSenha">Trocar senha</button><p class="sub" id="cMsg"></p>
+  <div class="acts"><button type="button" class="del" id="cSair">Sair</button><button type="button" class="gh" id="cX">Fechar</button></div></form></dialog>
+<style id="papelCss"></style>
+
+<script type="application/json" id="data">{"meeting": {"day": 3, "time": "18:00", "place": "", "note": ""}, "members": [], "projects": [], "tasks": [], "minutes": [], "equipment": [], "usage": [], "bookings": [], "del": {}}</script>
+
 <script>
-(() => {
-  "use strict";
-  const CFG_KEY = "gepad.sync.cfg", FILE = "app.html";
-  const $ = id => document.getElementById(id);
-  let cfg = null;
-  try { cfg = JSON.parse(localStorage.getItem(CFG_KEY)); } catch (e) {}
+{
+const $ = id => document.getElementById(id);
+let S = JSON.parse($('data').textContent);
+for (const k of ['members','projects','tasks','minutes','equipment','usage','bookings']) S[k] ||= [];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => iso(new Date());
+const br = s => s ? s.split('-').reverse().slice(0,2).join('/') + (s.slice(0,4)!==String(new Date().getFullYear())?'/'+s.slice(2,4):'') : '';
+const uid = () => Math.random().toString(36).slice(2,9);
+const DAYS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const MON = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+// pessoa: id de membro ou nome digitado (gente de fora do núcleo que usa os equipamentos)
+const who = id => S.members.find(m => m.id === id)?.name || id || '—';
+// usos possíveis de um equipamento (ex.: tanques do T10), escolhidos na saída
+const usosDe = e => String(e?.opts || '').split(',').map(x => x.trim()).filter(Boolean);
+const eqName = id => S.equipment.find(e => e.id === id)?.name || '—';
+const ROLES = ['Membro','Graduando(a)','Mestrando(a)','Doutorando(a)','Pós-graduando(a)','Pós-doc','Orientador','Coordenador(a)','Colaborador(a)'];
+const ST = [['todo','A fazer'],['doing','Fazendo'],['done','Feito']];
+const PT = ['Mestrado','Doutorado','Iniciação científica','Extensão','Evento','Outro'];
+const PS = ['Planejamento','Em andamento','Concluído','Pausado'];
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+const FORMS = {
+  member:{t:'membro',k:'members',f:[['name','Nome','text',1],['role','Função','sel',ROLES],['dir','Diretoria','sel',[['','Nenhuma'],'Extensão','Marketing']],['course','Curso e período','text'],['phone','WhatsApp','tel'],['email','E-mail','email']]},
+  project:{t:'projeto',k:'projects',f:[['title','Título','text',1],['owner','Responsável','member'],['type','Tipo','sel',PT],['status','Situação','sel',PS],['due','Prazo ou defesa','date'],['desc','Resumo','area']]},
+  task:{t:'tarefa',k:'tasks',f:[['title','Tarefa','text',1],['owner','Responsável','member'],['due','Prazo','date'],['status','Situação','sel',ST],['area','Área','sel',['Geral','Extensão','Marketing','Pesquisa','Eventos']]]},
+  minute:{t:'ata',k:'minutes',f:[['date','Data','date',1],['agenda','Pauta','area'],['decisions','Decisões e encaminhamentos','area'],['present','Presentes','checks']]},
+  equipment:{t:'equipamento',k:'equipment',f:[['name','Equipamento','text',1],['kind','Tipo','text'],['code','Patrimônio ou nº de série','text'],['opts','Opções de uso, separadas por vírgula (ex.: tanques)','text'],['maint','Em manutenção','bool'],['notes','Observações','area']]},
+  usage:{t:'registro de saída',k:'usage',f:[['eq','Equipamentos','equips',1],['exp','Experimento','text',1],['prof','Professor responsável','person',1],['mode','Para que usou','mode'],['who','Discente responsável','person',1],['out','Saída','date',1],['in','Entrega','date'],['purpose','Local','text'],['issue','Houve problema, dano ou complicação no uso?','issue'],['notes','Descreva o problema (ou observações da entrega)','area']]},
+  booking:{t:'reserva',k:'bookings',f:[['eq','Equipamento','equip',1],['date','Data','date',1],['who','Quem reservou','person',1],['notes','Observação','text']]}
+};
 
-  // ---- app guardado no aparelho (IndexedDB) ----
-  const idb = () => new Promise((ok, no) => {
-    const r = indexedDB.open("gepad", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("kv");
-    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-  });
-  async function idbGet(k) { const db = await idb(); return new Promise((ok, no) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
-  async function idbSet(k, v) { const db = await idb(); return new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
-  async function idbDel(k) { const db = await idb(); return new Promise(ok => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = t.onerror = () => ok(); }); }
-
-  // ---- GitHub ----
-  const api = c => `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`;
-  const head = (c, accept) => ({ Authorization: "Bearer " + c.token, "X-GitHub-Api-Version": "2022-11-28", Accept: accept || "application/vnd.github+json" });
-  const ghErr = r => Object.assign(new Error("GitHub " + r.status), { status: r.status });
-  async function getJSON(url, c, ms) {
-    const ctl = new AbortController(), t = ms ? setTimeout(() => ctl.abort(), ms) : 0;
-    try { const r = await fetch(url, { headers: head(c), cache: "no-store", signal: ctl.signal }); if (!r.ok) throw ghErr(r); return await r.json(); }
-    finally { clearTimeout(t); }
+/* ---------- salvar: aparelho + banco do GEPAD (Supabase, com login por e-mail) ---------- */
+const LS_KEY = 'gepad.state', PAPEL_KEY = 'gepad.papel';
+const sb = window.supabase.createClient(GEPAD_SUPABASE.url, GEPAD_SUPABASE.key);
+let dirty = false, busy = false, pushT = null, PAPEL = null, MEU = null, enviado = {};   // enviado: id → u já gravado no banco
+const RO = false;
+try { const l = JSON.parse(localStorage.getItem(LS_KEY)); if (l && l.members) S = l; } catch {}
+S.del ||= {};
+const LISTS = ['members','projects','tasks','minutes','equipment','usage','bookings'];
+for (const k of LISTS) S[k] ||= [];
+function status(t){
+  $('st').textContent = t;
+  $('syncBtn').dataset.s = /Sincronizado|importado/.test(t) ? 'ok' : /Salvando|Sincronizando|Abrindo/.test(t) ? 'busy' : /leitura/.test(t) ? 'ro' : /aparelho/.test(t) && !/internet/.test(t) ? 'loc' : 'warn';
+}
+const hhmm = () => new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+function keepLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch {} }
+function stamp(o){ if (o) o.u = Date.now(); }
+function markDel(id){ S.del[id] = Date.now(); }
+function merge(a, b){
+  if (!b) return a;
+  const del = {...(b.del||{})};
+  for (const [k,v] of Object.entries(a.del||{})) del[k] = Math.max(v, del[k]||0);
+  const out = {meeting: ((a.meeting?.u||0) >= (b.meeting?.u||0) ? a.meeting : b.meeting), del, savedAt: Math.max(a.savedAt||0, b.savedAt||0)};
+  for (const L of LISTS) {
+    const m = new Map();
+    for (const x of (b[L]||[])) m.set(x.id, x);
+    for (const x of (a[L]||[])) { const y = m.get(x.id); if (!y || (x.u||0) >= (y.u||0)) m.set(x.id, x); }
+    out[L] = [...m.values()].filter(x => !(del[x.id] && del[x.id] >= (x.u||0)));
   }
-  const remoteSha = (c, ms) => getJSON(api(c) + "/contents/" + FILE, c, ms).then(j => j.sha);
-  async function download(c) {
-    const r = await fetch(api(c) + "/contents/" + FILE, { headers: head(c, "application/vnd.github.raw+json"), cache: "no-store" });
-    if (!r.ok) throw ghErr(r);
-    return r.text();
-  }
-
-  // ---- telas ----
-  function status(t, err, busy) { const s = $("st"); s.className = err ? "err" : ""; s.innerHTML = (busy ? '<span class="spin"></span>' : "") + t; s.hidden = !t; }
-  function showForm(msg, err) { status(msg || "", err); $("retry").hidden = true; $("f").hidden = false; if (cfg) { $("owner").value = cfg.owner; $("repo").value = cfg.repo; } }
-  function showRetry(msg) { status(msg, true); $("retry").hidden = false; $("f").hidden = true; }
-  function boot(html) { document.open(); document.write(html); document.close(); }
-
-  async function start() {
-    $("f").hidden = true; $("retry").hidden = true;
-    let cached = null;
-    try { cached = await idbGet("app"); } catch (e) {}
-    if (!cfg) { if (cached) idbDel("app"); return showForm(); }
-    if (cached && !navigator.onLine) return boot(cached.html);
-    status(cached ? "Procurando versão nova…" : "Conectando…", false, true);
-    let sha;
-    try { sha = await remoteSha(cfg, cached ? 3500 : 20000); }
-    catch (e) {
-      if (cached) return boot(cached.html); // sem internet, lento ou chave vencida: abre o que já está no aparelho
-      if (e.status === 401) return showForm("O GitHub recusou a chave. Ela pode ter vencido: crie outra e cole aqui.", true);
-      if (e.status === 403 || e.status === 404) return showForm(`Não achei o app no repositório ${cfg.owner}/${cfg.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`, true);
-      return showRetry("Não consegui falar com o GitHub. Confira a internet.");
+  return out;
+}
+const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+// banco: uma linha por item (tabela itens); apagar = marcar "apagado" com a hora, para os outros aparelhos saberem
+const Banco = {
+  ler: async () => {
+    const {data, error} = await sb.from('itens').select('id,tipo,dados,u,apagado');
+    if (error) throw error;
+    const R = {del:{}};
+    for (const L of LISTS) R[L] = [];
+    for (const r of data) {
+      enviado[r.id] = r.u;
+      if (r.apagado) R.del[r.id] = r.u;
+      else if (r.tipo === 'meeting') R.meeting = {...r.dados, u:r.u};
+      else R[r.tipo]?.push(r.dados);
     }
-    if (cached && cached.sha === sha) return boot(cached.html);
-    status(cached ? "Baixando a versão nova do app…" : "Baixando o app…", false, true);
-    let html;
-    try { html = await download(cfg); }
-    catch (e) { if (cached) return boot(cached.html); return showRetry("Não consegui baixar o app. Tente de novo."); }
-    try { await idbSet("app", { sha, html, at: Date.now() }); } catch (e) {}
-    boot(html);
+    return R;
+  },
+  pendentes: () => {
+    const linhas = [];
+    for (const L of LISTS) for (const x of S[L]) if ((x.u || 0) > (enviado[x.id] || 0)) linhas.push({id:x.id, tipo:L, dados:x, u:x.u, apagado:false});
+    if ((S.meeting?.u || 0) > (enviado.meeting || 0)) linhas.push({id:'meeting', tipo:'meeting', dados:S.meeting, u:S.meeting.u, apagado:false});
+    const apagar = Object.entries(S.del).filter(([id, u]) => u > (enviado[id] || 0));
+    return {linhas, apagar};
+  },
+  // devolve quantas alterações o banco recusou (sem permissão para aquele tipo de item)
+  gravar: async () => {
+    const {linhas, apagar} = Banco.pendentes();
+    let recusadas = 0;
+    const umaPorUma = async () => {
+      for (const l of linhas) { const {error} = await sb.from('itens').upsert(l); if (error) { if (error.code !== '42501') throw error; recusadas++; } enviado[l.id] = l.u; }
+    };
+    if (linhas.length) {
+      const {error} = await sb.from('itens').upsert(linhas);
+      if (!error) for (const l of linhas) enviado[l.id] = l.u;
+      else if (error.code === '42501') await umaPorUma();
+      else throw error;
+    }
+    for (const [id, u] of apagar) { const {error} = await sb.from('itens').update({apagado:true, u}).eq('id', id); if (error && error.code !== '42501') throw error; enviado[id] = u; }
+    return recusadas;
   }
+};
+function fail(e){
+  console.warn(e);
+  status(navigator.onLine ? 'Não sincronizou, tentando de novo' : 'Sem internet, salvo no aparelho');
+  clearTimeout(pushT); pushT = setTimeout(push, 20000);
+}
+const editing = () => $('dlg').open || $('dImp').open;
+function save(){
+  S.savedAt = Date.now(); keepLocal(); dirty = true;
+  status('Salvando…'); clearTimeout(pushT); pushT = setTimeout(push, 1200);
+}
+async function push(){
+  if (!PAPEL || !dirty) return;
+  if (busy) { clearTimeout(pushT); pushT = setTimeout(push, 1500); return; }
+  busy = true; dirty = false;
+  try { const n = await Banco.gravar(); status(n ? 'Sem permissão para ' + n + (n > 1 ? ' alterações' : ' alteração') : 'Sincronizado às ' + hhmm()); }
+  catch (e) { dirty = true; fail(e); } finally { busy = false; }
+}
+async function pull(){
+  if (!PAPEL || busy || editing()) return;
+  busy = true;
+  try {
+    const m = merge(S, await Banco.ler());
+    if (!same(m, S)) { S = m; keepLocal(); renderAll(); }
+    const p = Banco.pendentes(); if (p.linhas.length || p.apagar.length) dirty = true;
+    status('Sincronizado às ' + hhmm());
+  } catch (e) { fail(e); } finally { busy = false; }
+  if (dirty) push();
+}
 
-  $("retry").addEventListener("click", start);
-  $("f").addEventListener("submit", async ev => {
-    ev.preventDefault();
-    const n = { owner: $("owner").value.trim().replace(/^@/, ""), repo: $("repo").value.trim(), token: $("token").value.trim() };
-    if (!n.owner || !n.repo || !n.token) return status("Preencha os três campos.", true);
-    $("go").disabled = true; status("Conectando…", false, true);
+/* ---------- login: só entra quem está na tabela "acessos" ---------- */
+const NIVEL = {admin:'Administração', pos:'Pós-graduação', membro:'Membro'};
+const Auth = {
+  iniciar: async () => {
+    const {data:{session}} = await sb.auth.getSession();
+    if (!session) return Auth.tela();
+    await Auth.entrar(session);
+  },
+  tela: (msg = '') => { $('lgMsg').textContent = msg; $('login').hidden = false; $('lgBtn').disabled = false; },
+  entrar: async session => {
+    const email = session.user.email.toLowerCase();
+    let acesso = null;
     try {
-      let repo;
-      try { repo = await getJSON(api(n), n, 20000); }
-      catch (e) {
-        if (e.status === 401) throw new Error("A chave não foi aceita. Confira se copiou inteira.");
-        if (e.status) throw new Error(`Não achei o repositório ${n.owner}/${n.repo} com essa chave. Confira o nome e se a chave dá acesso a ele.`);
-        throw new Error("Não consegui falar com o GitHub. Confira a internet.");
-      }
-      if (!repo.private) throw new Error("Esse repositório é público: qualquer pessoa veria os contatos dos membros. Use o repositório privado.");
-      n.readonly = !!(repo.permissions && !repo.permissions.push); // chave só de leitura: o app abre em modo de consulta
-      cfg = n; localStorage.setItem(CFG_KEY, JSON.stringify(n));
-      $("token").value = ""; $("go").disabled = false;
-      start();
-    } catch (e) { status(e.message || "Não consegui conectar.", true); $("go").disabled = false; }
-  });
+      const {data, error} = await sb.from('acessos').select('papel,membro_id').eq('email', email).maybeSingle();
+      if (error) throw error;
+      acesso = data;
+      if (!acesso) { await sb.auth.signOut(); return Auth.tela(`O e-mail ${email} não está cadastrado no GEPAD. Fale com a coordenação do núcleo.`); }
+      localStorage.setItem(PAPEL_KEY, JSON.stringify(acesso));
+    } catch (e) {
+      // sem internet: usa o nível guardado no último acesso
+      try { acesso = JSON.parse(localStorage.getItem(PAPEL_KEY)); } catch {}
+      if (!acesso) return Auth.tela('Sem conexão com o servidor. Tente de novo.');
+    }
+    PAPEL = acesso.papel; MEU = acesso.membro_id;
+    document.body.classList.add('p-' + PAPEL);
+    $('meuPapel').textContent = '';
+    if (MEU) $('papelCss').textContent = `body.p-membro.p-membro.p-membro [data-ed="member:${CSS.escape(MEU)}"][data-ed]{display:inline-flex!important}`;
+    $('cEmail').textContent = email; $('cPapel').textContent = NIVEL[PAPEL];
+    $('login').hidden = true;
+    route(); renderAll(); pull();
+  }
+};
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('lgBtn').disabled = true; $('lgMsg').textContent = 'Entrando…';
+  const {data, error} = await sb.auth.signInWithPassword({email:$('lgEmail').value.trim(), password:$('lgSenha').value});
+  if (error) return Auth.tela(/Invalid login/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message);
+  await Auth.entrar(data.session);
+});
+// primeiro acesso: e-mail liberado em "acessos" + código do núcleo; o banco confere tudo e só vale para quem ainda não criou senha
+const RESP = {
+  nao_confere:'E-mail ou código do núcleo não conferem. Confira com a coordenação.',
+  ja_ativo:'Este e-mail já tem senha. Entre pelo login; se esqueceu, peça à coordenação para liberar um novo primeiro acesso.',
+  senha_curta:'A senha precisa de pelo menos 8 caracteres.'
+};
+const Otp = {
+  msg: t => { $('otMsg').textContent = t; },
+  abrir: () => { $('lgForm').hidden = true; $('otpForm').hidden = false; $('otEmail').value = $('lgEmail').value; Otp.msg(''); },
+  fechar: () => { $('otpForm').hidden = true; $('lgForm').hidden = false; },
+  confirmar: async () => {
+    const email = $('otEmail').value.trim().toLowerCase(), senha = $('otSenha').value;
+    if (senha.length < 8) return Otp.msg(RESP.senha_curta);
+    $('otBtn').disabled = true; Otp.msg('Conferindo…');
+    try {
+      const {data, error} = await sb.rpc('primeiro_acesso', {p_email:email, p_codigo:$('otCodigo').value.trim(), p_senha:senha});
+      if (error) throw error;
+      if (data !== 'ok') return Otp.msg(RESP[data] || 'Não deu certo: ' + data);
+      const r = await sb.auth.signInWithPassword({email, password:senha});
+      if (r.error) throw r.error;
+      Otp.fechar(); await Auth.entrar(r.data.session);
+    } catch (e) { Otp.msg('Não foi possível concluir: ' + (e.message || e)); }
+    finally { $('otBtn').disabled = false; }
+  }
+};
+$('lgNovo').addEventListener('click', Otp.abrir);
+$('otVoltar').addEventListener('click', Otp.fechar);
+$('otpForm').addEventListener('submit', e => { e.preventDefault(); Otp.confirmar(); });
+$('syncBtn').addEventListener('click', () => $('dConta').showModal());
+$('cSync').addEventListener('click', () => { $('dConta').close(); status('Sincronizando…'); pull(); });
+$('cX').addEventListener('click', () => $('dConta').close());
+$('cSair').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  for (const k of [LS_KEY, PAPEL_KEY]) localStorage.removeItem(k);   // aparelho compartilhado: não deixa dados para trás
+  location.reload();
+});
+$('cSenha').addEventListener('click', async () => {
+  const s = $('cNova').value;
+  if (s.length < 8) { $('cMsg').textContent = 'A senha precisa de pelo menos 8 caracteres.'; return; }
+  const {error} = await sb.auth.updateUser({password:s});
+  $('cMsg').textContent = error ? 'Não trocou: ' + error.message : 'Senha trocada.';
+  if (!error) $('cNova').value = '';
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+addEventListener('online', () => { if (dirty) push(); else pull(); });
+setInterval(() => { if (document.visibilityState === 'visible') pull(); }, 60000);
 
-  start();
-})();
+/* ---------- form ---------- */
+let cur = null, delArm = false;
+function opts(o, v){ return o.map(x => { const [a,b] = Array.isArray(x)?x:[x,x]; return `<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`; }).join(''); }
+function openForm(kind, id, preset){
+  const F = FORMS[kind], it = id ? S[F.k].find(x => x.id === id) : {...preset};
+  cur = {kind, it, isNew:!id};
+  $('dT').textContent = (id?'Editar ':'Novo(a) ')+F.t;
+  $('dF').innerHTML = F.f.map(([k,l,t,req]) => {
+    const v = it[k] ?? '', r = req?' required':'', idn = 'f_'+k;
+    if (t==='sel') return `<label>${l}<select id="${idn}">${opts(F.f.find(x=>x[0]===k)[3], v)}</select></label>`;
+    if (t==='member') return `<label>${l}<select id="${idn}"${r}><option value="">—</option>${opts(S.members.map(m=>[m.id,m.name]), v)}</select></label>`;
+    if (t==='equips' && cur.isNew) return `<div><div style="font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px">${l} (marque todos que vai levar)</div><div class="cks">${S.equipment.filter(e=>!e.maint).map(e=>`<div><label class="ck"><input type="checkbox" name="eqs" value="${esc(e.id)}"${e.id===v?' checked':''}>${esc(e.name)}</label>${usosDe(e).length?`<select class="eqmode" data-eq="${esc(e.id)}" aria-label="Para que usou ${esc(e.name)}"${e.id===v?'':' hidden'}><option value="">Para que usou?</option>${opts(usosDe(e))}</select>`:''}</div>`).join('')}</div></div>`;
+    if (t==='issue') return cur.isNew ? '' : `<label>${l}<select id="${idn}">${opts([['','— responda na entrega —'],'Não','Sim'], v)}</select></label>`;
+    if (t==='mode') { const e = S.equipment.find(x => x.id === it.eq); return cur.isNew || !e || !usosDe(e).length ? '' : `<label>${l}<select id="${idn}" required><option value="">—</option>${opts(usosDe(e), v)}</select></label>`; }
+    if (t==='person') return `<label>${l}<input id="${idn}" list="dlPessoas" value="${esc(v ? who(v) : '')}"${r} autocomplete="off" placeholder="Nome"></label>`;
+    if (t==='equip' || t==='equips') return `<label>${l}<select id="${idn}"${r}><option value="">—</option>${opts(S.equipment.map(e=>[e.id,e.name]), v)}</select></label>`;
+    if (t==='area') return `<label>${l}<textarea id="${idn}">${esc(v)}</textarea></label>`;
+    if (t==='bool') return `<label class="ck"><input type="checkbox" id="${idn}"${v?' checked':''}>${l}</label>`;
+    if (t==='checks') return `<div><div style="font-size:14px;font-weight:600;margin-bottom:4px">${l}</div><div class="cks">${S.members.map(m=>`<label class="ck"><input type="checkbox" name="pr" value="${esc(m.id)}"${(v||[]).includes(m.id)?' checked':''}>${esc(m.name)}</label>`).join('')}</div></div>`;
+    return `<label>${l}<input id="${idn}" type="${t}" value="${esc(v)}"${r} autocomplete="off"></label>`;
+  }).join('');
+  if (kind==='usage' && !S.equipment.length) $('dF').insertAdjacentHTML('afterbegin','<p class="empty" style="margin:0">Cadastre um equipamento antes de registrar o uso.</p>');
+  $('dDel').style.visibility = id ? 'visible' : 'hidden';
+  $('dlg').showModal();
+}
+const salvarReuniao = () => {
+  S.meeting = {u:Date.now(), day:+$('f_day').value, time:$('f_time').value||'18:00', place:$('f_place').value.trim(), note:$('f_note').value.trim()};
+  $('dlg').close(); renderAll(); save();
+};
+$('frm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (cur?.kind === 'meet') return salvarReuniao();
+  const {kind, it, isNew} = cur, F = FORMS[kind];
+  const eqs = [...document.querySelectorAll('input[name=eqs]:checked')].map(x => x.value);
+  if (kind === 'usage' && isNew && !eqs.length) { alert('Marque pelo menos um equipamento.'); return; }
+  const modo = id => document.querySelector(`select.eqmode[data-eq="${CSS.escape(id)}"]`)?.value || '';
+  const semModo = eqs.find(id => !modo(id) && usosDe(S.equipment.find(e => e.id === id)).length);
+  if (kind === 'usage' && isNew && semModo) { alert('Diga para que usou: ' + eqName(semModo)); return; }
+  // entrega: a pergunta de problema é obrigatória, e com "Sim" a descrição também
+  if (kind === 'usage' && !isNew && $('f_in').value && !$('f_issue').value) { alert('Responda se houve problema, dano ou complicação no uso.'); return; }
+  if (kind === 'usage' && !isNew && $('f_issue').value === 'Sim' && !$('f_notes').value.trim()) { alert('Descreva o problema ou dano.'); return; }
+  for (const [k,,t] of F.f) {
+    if ((t === 'equips' || t === 'mode' || t === 'issue') && isNew) continue;
+    if (t === 'mode') { if ($('f_mode')) it.mode = $('f_mode').value; continue; }
+    const v = t==='bool' ? $('f_'+k).checked : t==='checks' ? [...document.querySelectorAll('input[name=pr]:checked')].map(x=>x.value) : $('f_'+k).value.trim();
+    it[k] = t === 'person' ? (S.members.find(m => m.name.toLowerCase() === v.toLowerCase())?.id || v) : v;
+  }
+  stamp(it);
+  // uma saída com vários equipamentos vira um registro por equipamento (cada um é entregue separado)
+  if (kind === 'usage' && isNew) for (const eq of eqs) S.usage.push({...it, id:uid(), eq, mode:modo(eq)});
+  else if (isNew) { it.id = uid(); S[F.k].push(it); }
+  $('dlg').close(); renderAll(); save();
+});
+$('dDel').addEventListener('click', () => {
+  if (!delArm) { delArm = true; $('dDel').textContent = 'Confirmar exclusão'; return; }
+  const F = FORMS[cur.kind]; markDel(cur.it.id); S[F.k] = S[F.k].filter(x => x !== cur.it);
+  if (cur.kind==='equipment') S.usage = S.usage.filter(u => u.eq !== cur.it.id || (markDel(u.id), false));
+  $('dlg').close(); renderAll(); save();
+});
+$('dF').addEventListener('change', e => { if (e.target.name === 'eqs') { const s = $('dF').querySelector(`select.eqmode[data-eq="${CSS.escape(e.target.value)}"]`); if (s) s.hidden = !e.target.checked; } });
+$('dlg').addEventListener('close', () => { delArm = false; $('dDel').textContent = 'Excluir'; });
+$('dX').addEventListener('click', () => $('dlg').close());
+
+/* meeting */
+const MF = [['day','Dia','sel',[['1','Segunda'],['2','Terça'],['3','Quarta'],['4','Quinta'],['5','Sexta']]],['time','Horário','time'],['place','Local ou link','text'],['note','Aviso','text']];
+function openMeet(){
+  cur = {kind:'meet'};
+  $('dT').textContent = 'Reunião semanal';
+  const m = S.meeting;
+  $('dF').innerHTML = `<label>Dia<select id="f_day">${opts(MF[0][3], String(m.day))}</select></label><label>Horário<input id="f_time" type="time" value="${esc(m.time)}"></label><label>Local ou link<input id="f_place" value="${esc(m.place)}" placeholder="Sala, prédio ou link" autocomplete="off"></label><label>Aviso<input id="f_note" value="${esc(m.note)}" placeholder="Ex.: sem reunião no recesso" autocomplete="off"></label>`;
+  $('dDel').style.visibility = 'hidden';
+  $('dlg').showModal();
+}
+
+/* ---------- regras do núcleo (sem tela): reunião, tarefas, equipamentos e frequência ---------- */
+const Agenda = {
+  // próxima reunião semanal; a de hoje continua valendo até 1h30 depois do início
+  proxima: (meeting, now = new Date()) => {
+    const [h, m] = (meeting.time || '18:00').split(':').map(Number), d = new Date(now);
+    d.setHours(h, m || 0, 0, 0); d.setDate(d.getDate() + (meeting.day - now.getDay() + 7) % 7);
+    if (d < now - 90*60000) d.setDate(d.getDate() + 7);
+    return d;
+  },
+  contagem: (d, now = new Date()) => {
+    const diff = d - now, days = Math.round((new Date(d).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0)) / 864e5);
+    if (diff <= 0) return 'Acontecendo agora';
+    if (days === 0) { const hr = Math.floor(diff/36e5); return 'Hoje, em ' + (hr ? hr + 'h ' : '') + Math.round(diff%36e5/6e4) + 'min'; }
+    return days === 1 ? 'Amanhã' : 'Em ' + days + ' dias';
+  }
+};
+const Tarefas = {
+  atrasada: (t, hoje = today()) => !!t.due && t.due < hoje && t.status !== 'done',
+  abertas: tasks => tasks.filter(t => t.status !== 'done'),
+  porPrazo: (a, b) => (a.due || '9') > (b.due || '9') ? 1 : -1
+};
+const Equipamentos = {
+  usosEmAberto: usage => usage.filter(u => !u.in),
+  usoAtual: (eqId, usage) => usage.find(u => u.eq === eqId && !u.in)
+};
+const Prazos = {
+  dias: (de, ate) => Math.round((new Date(ate + 'T12:00') - new Date(de + 'T12:00')) / 864e5),
+  somar: (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return iso(x); },
+  rotulo: (d, hoje = today()) => { const n = Prazos.dias(hoje, d); if (n === 0) return 'Hoje'; if (n === 1) return 'Amanhã'; const w = DAYS[new Date(d + 'T12:00').getDay()]; return w[0].toUpperCase() + w.slice(1) + ', ' + br(d); }
+};
+const Frequencia = {
+  presencas: (memberId, minutes) => minutes.filter(x => (x.present || []).includes(memberId)).length,
+  nivel: pc => pc < 50 ? 'r' : pc < 75 ? 'w' : ''
+};
+
+/* ---------- componentes de tela: peças pequenas reaproveitadas em todas as abas ---------- */
+const ICON = {
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  zap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8c-.9-.4-1.8-1.3-2.2-2.2l.8-1-1-2z" fill="currentColor" stroke-width="1"/></svg>'
+};
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+const membro = id => S.members.find(m => m.id === id);
+// nome curto para linhas e cartões: primeiro e último nome (a ficha completa fica na aba Membros)
+const curto = id => {
+  const n = membro(id)?.name; if (!n) return id || '—';
+  const prof = /^Prof/i.test(n), p = n.replace(/^Prof(a)?\.?\s+/i, '').split(/\s+/);
+  return (prof ? 'Prof. ' : '') + (p.length > 1 ? p[0] + ' ' + p[p.length - 1] : p[0]);
+};
+const UI = {
+  iniciais: nome => { const p = String(nome || '?').replace(/^Prof(a)?\.?\s+/i, '').split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); },
+  matiz: id => [150, 95, 195, 35, 265, 15][[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 6],
+  avatar: (m, tam = '') => m ? `<span class="av ${tam}" style="--h:${UI.matiz(m.id)}" aria-hidden="true">${esc(UI.iniciais(m.name))}</span>` : `<span class="av ${tam} none" aria-hidden="true">?</span>`,
+  pessoa: (id, semNinguem = 'Sem responsável') => { const m = membro(id); return `<span class="who">${UI.avatar(m, 'sm')}<span${m || id ? '' : ' class="mute"'}>${esc(id ? curto(id) : semNinguem)}</span></span>`; },
+  pill: (texto, tom = '') => `<span class="pill ${tom}">${esc(texto)}</span>`,
+  ponto: tom => `<span class="dot ${tom}"></span>`,
+  linha: ({href, inicio = '', titulo, sub = '', fim = ''}) => {
+    const tag = href ? 'a' : 'div';
+    return `<${tag} class="row"${href ? ` href="${href}"` : ''}>${inicio}<span class="tx"><strong>${esc(titulo)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${fim}</${tag}>`;
+  },
+  vazio: texto => `<p class="empty">${esc(texto)}</p>`,
+  prazo: (d, atrasada) => d ? `<span class="chip${atrasada ? ' bad' : ''}">${ICON.cal}${atrasada ? 'Atrasada · ' : ''}${br(d)}</span>` : '',
+  editar: (tipo, id, rotulo = 'Editar') => `<button class="ib" data-ed="${tipo}:${esc(id)}" type="button" aria-label="${rotulo}" title="${rotulo}">${ICON.edit}</button>`,
+  whatsapp: fone => { const p = String(fone || '').replace(/\D/g, ''); return p ? 'https://wa.me/' + (p.length <= 11 ? '55' : '') + p : ''; },
+  dataLonga: d => { const x = new Date(d + 'T12:00'); return cap(DAYS[x.getDay()]) + ', ' + x.getDate() + ' de ' + MON[x.getMonth()]; }
+};
+
+/* ---------- telas: cada função desenha uma aba a partir do estado S ---------- */
+const nextMeeting = () => Agenda.proxima(S.meeting);
+const openUse = () => Equipamentos.usosEmAberto(S.usage);
+
+// o que precisa de ação agora: atrasos, equipamentos fora há muito tempo, manutenção, cadastros incompletos
+const EQ_DIAS_ALERTA = 3;
+function itensDeAtencao(hoje = today()){
+  const out = [];
+  for (const t of S.tasks.filter(t => Tarefas.atrasada(t, hoje)).sort(Tarefas.porPrazo))
+    out.push({n:'r', t:'Atrasada: ' + t.title, s:(t.owner ? curto(t.owner) : 'Sem responsável') + ' · venceu em ' + br(t.due), go:'tarefas'});
+  for (const u of Equipamentos.usosEmAberto(S.usage)) {
+    const d = Prazos.dias(u.out, hoje);
+    if (d > EQ_DIAS_ALERTA) out.push({n:'w', t:eqName(u.eq) + ' fora há ' + d + ' dias', s:'Com ' + curto(u.who) + (u.purpose ? ' · ' + u.purpose : ''), go:'equipamentos'});
+  }
+  for (const u of S.usage.filter(u => u.issue === 'Sim' && u.in && Prazos.dias(u.in, hoje) <= 30)) out.push({n:'r', t:'Problema na entrega: ' + eqName(u.eq), s:(u.notes || 'Sem descrição') + ' · ' + curto(u.who) + ', ' + br(u.in), go:'equipamentos'});
+  for (const e of S.equipment.filter(e => e.maint)) out.push({n:'w', t:e.name + ' em manutenção', s:e.notes || 'Indisponível para uso', go:'equipamentos'});
+  for (const p of S.projects.filter(p => p.due && p.status !== 'Concluído')) {
+    const d = Prazos.dias(hoje, p.due);
+    if (d >= 0 && d <= 30) out.push({n:'w', t:'Prazo de projeto em ' + d + ' dias', s:p.title + ' · ' + curto(p.owner), go:'projetos'});
+  }
+  const semDono = Tarefas.abertas(S.tasks).filter(t => !t.owner).length;
+  if (semDono) out.push({n:'g', t:semDono + (semDono > 1 ? ' tarefas sem responsável' : ' tarefa sem responsável'), s:'Defina quem cuida de cada uma', go:'tarefas'});
+  const semZap = S.members.filter(m => !m.phone).length;
+  if (semZap) out.push({n:'g', t:semZap + (semZap > 1 ? ' membros sem WhatsApp' : ' membro sem WhatsApp'), s:'Complete os contatos na aba Membros', go:'membros'});
+  return out;
+}
+
+const Telas = {
+  reuniao(){
+    const d = nextMeeting(), n = new Date();
+    const hh = d.getHours() + 'h' + (d.getMinutes() ? pad(d.getMinutes()) : '');
+    $('cd').textContent = Agenda.contagem(d, n);
+    $('when').textContent = cap(DAYS[d.getDay()]) + ', ' + d.getDate() + ' de ' + MON[d.getMonth()] + ' · ' + hh;
+    $('place').textContent = (S.meeting.place ? 'Local: ' + S.meeting.place : 'Local ainda não definido') + (S.meeting.note ? ' · ' + S.meeting.note : '');
+    $('hoje').textContent = cap(DAYS[n.getDay()]) + ', ' + n.getDate() + ' de ' + MON[n.getMonth()];
+    $('saud').textContent = n.getHours() < 12 ? 'Bom dia' : n.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
+  },
+
+  painel(){
+    Telas.reuniao();
+    const hoje = today(), abertas = Tarefas.abertas(S.tasks), ou = openUse();
+    const atrasadas = abertas.filter(t => Tarefas.atrasada(t, hoje)).length, semZap = S.members.filter(m => !m.phone).length;
+    const kpi = (go, n, rotulo, sub, tom = '') => `<a class="kpi ${tom}" href="#${go}"><span class="n">${n}</span><span class="l">${rotulo}</span><small>${esc(sub)}</small></a>`;
+    $('pKpi').innerHTML =
+      kpi('tarefas', abertas.length, 'Tarefas abertas', abertas.filter(t => !t.owner).length + ' sem responsável') +
+      kpi('tarefas', atrasadas, 'Atrasadas', atrasadas ? 'Resolver primeiro' : 'Nada atrasado', atrasadas ? 'bad' : '') +
+      kpi('equipamentos', ou.length, 'Equipamentos fora', S.equipment.length ? 'de ' + S.equipment.length + ' cadastrados' : 'Nenhum cadastrado') +
+      kpi('membros', S.members.length, 'Membros', semZap ? semZap + ' sem WhatsApp' : 'Contatos completos');
+
+    const att = itensDeAtencao(hoje);
+    $('pAttN').textContent = att.length;
+    $('pAtt').innerHTML = att.length
+      ? att.slice(0, 6).map(i => UI.linha({href:'#' + i.go, inicio:UI.ponto(i.n), titulo:i.t, sub:i.s})).join('') + (att.length > 6 ? `<p class="sub" style="padding-top:6px">e mais ${att.length - 6}</p>` : '')
+      : UI.linha({inicio:UI.ponto('ok'), titulo:'Tudo em dia', sub:'Nenhum atraso, equipamento esquecido ou cadastro pendente.'});
+
+    // próximos 7 dias: tarefas e prazos de projetos, agrupados por dia
+    const fim = Prazos.somar(hoje, 7);
+    const ev = [
+      ...abertas.filter(t => t.due && t.due >= hoje && t.due <= fim).map(t => ({d:t.due, t:t.title, o:t.owner, go:'tarefas'})),
+      ...S.projects.filter(p => p.due && p.due >= hoje && p.due <= fim).map(p => ({d:p.due, t:'Prazo: ' + p.title, o:p.owner, go:'projetos'})),
+      ...S.bookings.filter(b => b.date >= hoje && b.date <= fim).map(b => ({d:b.date, t:'Reserva: ' + eqName(b.eq), o:b.who, go:'equipamentos'}))
+    ].sort((a, b) => a.d < b.d ? -1 : 1);
+    let ultimo = '';
+    const semPrazo = abertas.filter(t => !t.due).length;
+    $('pWeek').innerHTML = (ev.length ? ev.map(e => {
+      const cab = e.d !== ultimo ? `<div class="day">${esc(Prazos.rotulo(e.d, hoje))}</div>` : ''; ultimo = e.d;
+      return cab + UI.linha({href:'#' + e.go, inicio:UI.avatar(membro(e.o), 'sm'), titulo:e.t, sub:e.o ? curto(e.o) : 'Sem responsável'});
+    }).join('') : UI.vazio('Nada vence nesta semana.'))
+      + (semPrazo ? `<p class="sub" style="padding-top:8px">${semPrazo} ${semPrazo > 1 ? 'tarefas abertas sem prazo' : 'tarefa aberta sem prazo'}</p>` : '');
+
+    // equipamentos: resumo e quem está com o quê
+    const man = S.equipment.filter(e => e.maint).length, disp = S.equipment.length - man - S.equipment.filter(e => !e.maint && Equipamentos.usoAtual(e.id, S.usage)).length;
+    $('pEqSum').textContent = S.equipment.length ? `${disp} ${disp === 1 ? 'disponível' : 'disponíveis'} · ${ou.length} em uso · ${man} em manutenção` : 'Nenhum cadastrado ainda';
+    $('pEq').innerHTML = ou.length ? ou.map(u => {
+      const d = Prazos.dias(u.out, hoje);
+      return UI.linha({href:'#equipamentos', inicio:UI.avatar(membro(u.who), 'sm'), titulo:eqName(u.eq), sub:'Com ' + curto(u.who), fim:UI.pill(d === 0 ? 'hoje' : d + (d > 1 ? ' dias' : ' dia'), d > EQ_DIAS_ALERTA ? 'w' : 'g')});
+    }).join('') : UI.vazio(S.equipment.length ? 'Todos os equipamentos estão no setor.' : 'Cadastre os equipamentos na aba Equipamentos.');
+
+    const lm = [...S.minutes].sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    $('pMin').innerHTML = lm
+      ? `<p class="eyebrow">Decidido em ${br(lm.date)} · ${(lm.present || []).length} presentes</p><p class="decis">${esc(lm.decisions || 'Sem decisões registradas.')}</p>`
+      : '<p class="decis">Nenhuma ata ainda. Registre as decisões depois da reunião.</p>';
+  },
+
+  membros(){
+    const q = $('mq').value.trim().toLowerCase();
+    const L = S.members.filter(m => !q || [m.name, m.role, m.dir, m.course, m.email].join(' ').toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+    $('mCount').textContent = `${S.members.length} pessoas · ${S.members.filter(m => m.phone).length} com WhatsApp`;
+    const isC = m => /Orient|Coord/.test(m.role), isP = m => /Mestr|Douto|Pós/.test(m.role);
+    const grupos = [['Coordenação', isC, 'Orientação do núcleo'], ['Pós-graduação', isP, 'Mestrado e doutorado'], ['Membros', m => !isC(m) && !isP(m), 'Graduação, PPGs e colaboradores']];
+    $('mDirs').innerHTML = grupos.map(([g, f, d], i) => {
+      const ms = L.filter(f);
+      return `<article class="card k${i}"><div class="ch"><div><h2>${g}</h2><p class="sub">${d}</p></div><span class="count">${ms.length}</span></div>${ms.length ? '<div class="ml">' + ms.map(Telas.fichaMembro).join('') + '</div>' : UI.vazio(q ? 'Ninguém encontrado' : 'Ninguém ainda')}</article>`;
+    }).join('');
+  },
+  fichaMembro(m){
+    const wa = UI.whatsapp(m.phone), nada = '<span class="empty">não informado</span>';
+    const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v || nada}</span></div>`;
+    const sub = [m.role !== 'Membro' && m.role, m.course].filter(Boolean).join(' · ');
+    return `<details><summary>${UI.avatar(m)}<span class="tx"><strong>${esc(m.name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
+      + (wa ? `<a class="ib wa" href="${wa}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(m.name)}" title="Abrir WhatsApp">${ICON.zap}</a>` : '')
+      + `<span class="chev">${ICON.chev}</span></summary><div class="det">`
+      + kv('Curso', esc(m.course)) + kv('Função', esc(m.role) + (m.dir ? ' · ' + esc(m.dir) : ''))
+      + kv('WhatsApp', wa ? `<a href="${wa}" target="_blank" rel="noopener">${esc(m.phone)}</a>` : '')
+      + kv('E-mail', m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : '')
+      + `<div><button class="ln" data-ed="member:${esc(m.id)}" type="button" style="margin-left:-6px">Editar ficha</button></div></div></details>`;
+  },
+
+  projetos(){
+    const f = $('pf').value;
+    const tom = s => s === 'Pausado' ? 'g' : s === 'Planejamento' ? 'w' : '';
+    const L = S.projects.filter(p => !f || p.type === f).sort((a, b) => PS.indexOf(a.status) - PS.indexOf(b.status) || PT.indexOf(a.type) - PT.indexOf(b.type));
+    $('pg').innerHTML = L.map(p => `<article class="card proj"><div class="pills">${UI.pill(p.type, p.type === 'Doutorado' ? 'd' : 'g')}${UI.pill(p.status, tom(p.status))}</div><h3>${esc(p.title)}</h3>`
+      + (p.desc ? `<p class="desc">${esc(p.desc)}</p>` : UI.vazio('Sem resumo ainda'))
+      + `<div class="foot">${UI.pessoa(p.owner)}<span class="pills" style="align-items:center">${UI.prazo(p.due)}${UI.editar('project', p.id)}</span></div></article>`).join('')
+      || `<div class="card">${UI.vazio('Nenhum projeto deste tipo.')}</div>`;
+  },
+
+  tarefas(){
+    const f = $('tf').value, hoje = today();
+    $('kan').innerHTML = ST.map(([s, l], i) => {
+      const L = S.tasks.filter(t => t.status === s && (!f || t.owner === f)).sort(Tarefas.porPrazo);
+      return `<section class="col"><h2><span class="cdot c${i}"></span>${l}<span class="count">${L.length}</span></h2>${L.map(t => Telas.cartaoTarefa(t, i, hoje)).join('') || UI.vazio('Nada aqui')}</section>`;
+    }).join('');
+  },
+  cartaoTarefa(t, i, hoje){
+    const atr = Tarefas.atrasada(t, hoje), id = esc(t.id);
+    const mover = (i > 0 ? `<button class="ib" data-mv="${id}:-1" type="button" aria-label="Voltar etapa" title="Voltar etapa">${ICON.back}</button>` : '')
+      + (i < 2 ? `<button class="gh sm" data-mv="${id}:1" type="button">${i === 0 ? 'Começar' : 'Concluir'}</button>` : '');
+    return `<article class="task${atr ? ' late' : ''}${t.status === 'done' ? ' done' : ''}"><div class="tt">${UI.pill(t.area || 'Geral', 'g')}${UI.prazo(t.due, atr)}</div><strong>${esc(t.title)}</strong>`
+      + `<div class="foot">${UI.pessoa(t.owner)}<span class="mv">${mover}${UI.editar('task', t.id)}</span></div></article>`;
+  },
+
+  reunioes(){
+    const L = [...S.minutes].sort((a, b) => a.date < b.date ? 1 : -1), n = S.minutes.length;
+    const m0 = S.meeting;
+    $('rSub').textContent = 'Toda ' + DAYS[m0.day] + '-feira, ' + (m0.time || '18:00').replace(':00', 'h').replace(':', 'h') + (m0.place ? ' · ' + m0.place : ' · local a definir');
+    $('mins').innerHTML = L.map(m => `<article class="card"><div class="ch"><div><h3>${UI.dataLonga(m.date)}</h3><p class="sub">${(m.present || []).length} de ${S.members.length} presentes</p></div>${UI.editar('minute', m.id, 'Editar ata')}</div>`
+      + (m.agenda ? `<div class="blk"><p class="eyebrow">Pauta</p><p>${esc(m.agenda)}</p></div>` : '')
+      + (m.decisions ? `<div class="blk"><p class="eyebrow">Decisões</p><p>${esc(m.decisions)}</p></div>` : '') + '</article>').join('')
+      || `<article class="card"><h3>Nenhuma ata ainda</h3><p class="empty">Registre a próxima reunião em “Nova ata” para acompanhar decisões e presença.</p></article>`;
+    $('freqBox').style.display = n ? '' : 'none';
+    $('freqSub').textContent = 'Presença nas ' + n + (n === 1 ? ' reunião registrada' : ' reuniões registradas');
+    $('freq').innerHTML = [...S.members].map(m => ({m, c:Frequencia.presencas(m.id, S.minutes)})).sort((a, b) => b.c - a.c || a.m.name.localeCompare(b.m.name)).map(({m, c}) => {
+      const pc = n ? Math.round(c / n * 100) : 0, nv = Frequencia.nivel(pc);
+      return `<div class="row">${UI.avatar(m, 'sm')}<span class="tx"><strong>${esc(m.name)}</strong><span class="bar ${nv}"><i style="width:${pc}%"></i></span></span><span class="sub" style="width:3.2em;text-align:right">${c}/${n}</span></div>`;
+    }).join('');
+  },
+
+  equipamentos(){
+    const ou = openUse(), hoje = today();
+    const reservaHoje = id => S.bookings.find(b => b.eq === id && b.date === hoje);
+    const prox = S.bookings.filter(b => b.date >= hoje).sort((a, b) => a.date < b.date ? -1 : 1);
+    let ultimo = '';
+    $('res').innerHTML = prox.slice(0, 12).map(b => {
+      const cab = b.date !== ultimo ? `<div class="day">${esc(Prazos.rotulo(b.date, hoje))}</div>` : ''; ultimo = b.date;
+      return cab + `<div class="row">${UI.avatar(membro(b.who), 'sm')}<span class="tx"><strong>${esc(eqName(b.eq))}</strong><small>${esc(curto(b.who))}${b.notes ? ' · ' + esc(b.notes) : ''}</small></span>${UI.editar('booking', b.id, 'Editar reserva')}</div>`;
+    }).join('') || UI.vazio('Nenhuma reserva nos próximos dias. Use “Reservar” para marcar um equipamento.');
+    $('eqs').innerHTML = S.equipment.map(e => {
+      const u = ou.find(x => x.eq === e.id);
+      const [cls, st] = e.maint ? ['maint', UI.pill('Em manutenção', 'r')] : u ? ['out', UI.pill('Em uso', 'w')] : ['', UI.pill('Disponível')];
+      const acao = u ? `<button class="sm" data-ret="${esc(u.id)}" type="button">Registrar entrega</button>` : e.maint ? '<span></span>' : `<button class="gh sm" data-take="${esc(e.id)}" type="button">Registrar saída</button>`;
+      return `<article class="card eq ${cls}">${st}<div><h3>${esc(e.name)}</h3><p class="sub">${[e.kind, e.code && 'Nº ' + e.code].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</p></div>`
+        + (reservaHoje(e.id) ? `<p class="sub">Reservado hoje por ${esc(curto(reservaHoje(e.id).who))}</p>` : '')
+        + (u ? `<div class="with">${UI.avatar(membro(u.who), 'sm')}<span class="tx"><strong>Com ${esc(curto(u.who))}</strong><small>${u.mode ? esc(u.mode) + ' · ' : ''}desde ${br(u.out)}${u.exp || u.purpose ? ' · ' + esc(u.exp || u.purpose) : ''}</small></span></div>` : '')
+        + `<div class="foot">${acao}${UI.editar('equipment', e.id)}</div></article>`;
+    }).join('') || '<article class="card"><h3>Nenhum equipamento cadastrado</h3><p class="empty">Use “Colar da planilha” para trazer a lista do Excel de uma vez, ou cadastre um por um.</p></article>';
+    const f = $('uf').value;
+    const L = S.usage.filter(u => !f || u.eq === f).sort((a, b) => a.out < b.out ? 1 : -1);
+    $('utb').innerHTML = L.map(u => `<tr><td>${br(u.out)}</td><td>${u.in ? br(u.in) : UI.pill('Em uso', 'w')}${u.issue === 'Sim' ? `<br>${UI.pill('Problema', 'r')}` : ''}</td><td>${esc(eqName(u.eq))}${u.mode ? `<br><small class="mute">${esc(u.mode)}</small>` : ''}${u.issue === 'Sim' && u.notes ? `<br><small style="color:var(--red)">${esc(u.notes)}</small>` : ''}</td><td>${UI.pessoa(u.who, '—')}</td><td>${esc(u.exp || u.purpose) || '<span class="empty">—</span>'}</td><td style="text-align:right">${UI.editar('usage', u.id)}</td></tr>`).join('')
+      || '<tr><td data-l="" colspan="6" class="empty">Nenhum uso registrado.</td></tr>';
+  }
+};
+
+function fillFilters(){
+  const keep = (id, html) => { const el = $(id), v = el.value; el.innerHTML = html; el.value = v; };
+  keep('pf', '<option value="">Todos os tipos</option>' + opts(PT));
+  keep('tf', '<option value="">Todos</option>' + opts(S.members.map(m => [m.id, m.name])));
+  $('dlPessoas').innerHTML = opts(S.members.map(m => m.name));
+  keep('uf', '<option value="">Todos os equipamentos</option>' + opts(S.equipment.map(e => [e.id, e.name])));
+}
+function renderAll(){ fillFilters(); for (const v of ['painel', 'membros', 'projetos', 'tarefas', 'reunioes', 'equipamentos']) Telas[v](); }
+
+/* ---------- tabs ---------- */
+const VIEWS = ['painel','membros','projetos','tarefas','reunioes','equipamentos'];
+function route(){
+  const h = location.hash.slice(1), v = VIEWS.includes(h) && !(PAPEL === 'membro' && h === 'projetos') ? h : 'painel';
+  for (const x of VIEWS) $('v-'+x).classList.toggle('on', x===v);
+  for (const a of $('tabs').children) a.getAttribute('href')==='#'+v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
+}
+addEventListener('hashchange', route);
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.new) openForm(d.new, null, ({project:{type:'Mestrado',status:'Em andamento'},task:{status:'todo',area:'Geral'},minute:{date:today(),present:[]},usage:{out:today()},booking:{date:today()}})[d.new]);
+  else if (d.ed) { const [k,id] = d.ed.split(':'); openForm(k, id); }
+  else if ('meet' in d) openMeet();
+  else if (d.take) openForm('usage', null, {eq:d.take, out:today()});
+  else if (d.ret) { openForm('usage', d.ret); $('dT').textContent = 'Registrar entrega'; if (!$('f_in').value) $('f_in').value = today(); }
+  else if (d.mv) { const [id,dir] = d.mv.split(':'), t = S.tasks.find(x=>x.id===id), i = ST.findIndex(s=>s[0]===t.status); t.status = ST[Math.max(0,Math.min(2,i+ +dir))][0]; stamp(t); renderAll(); save(); }
+});
+$('mq').addEventListener('input', Telas.membros);
+$('pf').addEventListener('change', Telas.projetos);
+$('tf').addEventListener('change', Telas.tarefas);
+$('uf').addEventListener('change', Telas.equipamentos);
+$('imp').addEventListener('click', () => { $('impT').value=''; $('dImp').showModal(); });
+$('impX').addEventListener('click', () => $('dImp').close());
+$('fImp').addEventListener('submit', e => {
+  e.preventDefault();
+  const have = new Set(S.equipment.map(x => x.name.toLowerCase()));
+  let n = 0;
+  for (const line of $('impT').value.split(/\r?\n/)) {
+    const [name, kind='', code=''] = line.split(/\t|;/).map(s => s.trim());
+    if (!name || have.has(name.toLowerCase()) || /^equipamento$/i.test(name)) continue;
+    have.add(name.toLowerCase()); S.equipment.push({id:uid(), u:Date.now(), name, kind, code, maint:false, notes:''}); n++;
+  }
+  $('dImp').close(); status(n+' equipamento(s) importado(s)'); renderAll(); if (n) save();
+});
+
+
+route(); renderAll();
+setInterval(Telas.reuniao, 60000);
+Auth.iniciar();
+// funciona offline e limpa o que a versão antiga (com chave do GitHub) deixou no aparelho
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+try { localStorage.removeItem('gepad.sync.cfg'); indexedDB.deleteDatabase('gepad'); } catch {}
+}
 </script>
 </body>
 </html>

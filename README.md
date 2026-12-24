@@ -1,5 +1,11 @@
 # GEPAD
 
-App de gestão do GEPAD (Grupo de Estudos e Pesquisa em Agricultura Digital, UFLA), em PWA: membros, projetos, tarefas, reuniões e registro de uso dos equipamentos. Abra pelo GitHub Pages e use "Adicionar à Tela de Início" no celular.
+App de gestão do GEPAD (Grupo de Estudos e Pesquisa em Agricultura Digital, UFLA), em PWA: membros, projetos, tarefas, reuniões e registro de uso dos equipamentos.
 
-O app e os dados não ficam neste repositório. Esta página só pede a chave de acesso e baixa o app de um repositório privado separado (GEPAD_data). A chave e uma cópia do app ficam guardadas só no aparelho, e sem internet o app abre pela cópia guardada.
+Versão com login por e-mail e senha. O app é este `index.html`; os dados ficam no banco Supabase do núcleo, protegidos por regras (RLS). Sem login, ninguém lê nada. Só entra quem está na tabela `acessos`.
+
+- `sb-config.js`: endereço e chave pública do projeto Supabase.
+- `supabase/1-estrutura.sql`: tabelas e regras. Cole no SQL Editor do Supabase.
+- Níveis: `admin` (tudo, inclusive cadastrar acessos), `pos` (tudo, menos acessos), `membro` (lê tudo menos Projetos; registra uso e reservas de equipamentos e edita a própria ficha).
+
+Voltar à versão antiga (chave do GitHub): a tag `versao-antiga-com-chave` guarda o estado anterior.
