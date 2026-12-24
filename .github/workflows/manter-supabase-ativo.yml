@@ -1,0 +1,21 @@
+# Mantém o projeto Supabase do GEPAD ativo: o plano gratuito pausa após 7 dias sem uso do banco.
+# Uma vez por dia faz uma chamada leve ao banco com a chave pública (não lê nenhum dado).
+# Se falhar, o GitHub manda e-mail para o dono do repositório. Projeto já pausado: reative em supabase.com/dashboard.
+name: Manter Supabase ativo
+on:
+  schedule:
+    - cron: "17 11 * * *"   # todo dia, 8h17 em Brasília
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamada ao banco
+        run: |
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' <<< "$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/sb-config.js)")
+          KEY=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/sb-config.js | grep -o 'sb_publishable_[A-Za-z0-9_]*')
+          # primeiro_acesso com senha curta responde "senha_curta" sem ler nem gravar nada
+          R=$(curl -sS -m 30 -X POST "$URL/rest/v1/rpc/primeiro_acesso" -H "apikey: $KEY" -H "Content-Type: application/json" \
+               -d '{"p_email":"ping@gepad","p_codigo":"","p_senha":""}')
+          echo "Resposta: $R"
+          [ "$R" = '"senha_curta"' ] || { echo "::error::Supabase não respondeu como esperado (pausado ou fora do ar?)"; exit 1; }
