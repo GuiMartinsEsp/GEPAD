@@ -482,6 +482,7 @@ async function push(){
   if (busy) { clearTimeout(pushT); pushT = setTimeout(push, 1500); return; }
   busy = true; dirty = false;
   try {
+    await Auth.garantir();
     const ids = await Banco.gravar(), n = ids.length;
     if (n) await Banco.desfazer(ids);
     status(n ? 'Sem permissão para ' + n + (n > 1 ? ' alterações, desfeitas' : ' alteração, desfeita') : 'Sincronizado às ' + hhmm());
@@ -492,6 +493,7 @@ async function pull(){
   if (!PAPEL || busy || editing()) return;
   busy = true;
   try {
+    await Auth.garantir();
     const m = merge(S, await Banco.ler());
     if (!same(m, S)) { S = m; keepLocal(); renderAll(); }
     const p = Banco.pendentes(); if (p.linhas.length || p.apagar.length) dirty = true;
@@ -503,30 +505,62 @@ async function pull(){
 /* ---------- login: só entra quem está na tabela "acessos" ---------- */
 const NIVEL = {admin:'Administração', pos:'Pós-graduação', membro:'Membro'};
 const Auth = {
+  conferido: false,   // o servidor já confirmou o acesso desde que o app abriu?
+  // login guardado no aparelho: a biblioteca só o apaga quando o servidor recusa, não quando falta internet
+  guardado: () => { try { return JSON.parse(localStorage.getItem(sb.auth.storageKey))?.user?.email.toLowerCase(); } catch {} },
+  nivel: () => { try { return JSON.parse(localStorage.getItem(PAPEL_KEY)); } catch {} },
   iniciar: async () => {
-    const {data:{session}} = await sb.auth.getSession();
-    if (!session) return Auth.tela();
-    await Auth.entrar(session);
+    const pedido = sb.auth.getSession(), podeAbrir = Auth.guardado() && Auth.nivel();
+    // com o login vencido e sem internet, a biblioteca tenta renovar por até 1 minuto: não espera mais que 4 s
+    const r = await (podeAbrir ? Promise.race([pedido, new Promise(ok => setTimeout(ok, 4000))]) : pedido);
+    if (r?.data.session) return Auth.entrar(r.data.session);
+    const email = Auth.guardado(), nivel = Auth.nivel();
+    if (!email) return Auth.tela();
+    if (!nivel) return Auth.tela('Sem conexão com o servidor. Tente de novo.');
+    status(navigator.onLine ? 'Sincronizando…' : 'Sem internet, salvo no aparelho');
+    Auth.abrir(email, nivel);
   },
   tela: (msg = '') => { $('lgMsg').textContent = msg; $('login').hidden = false; $('lgBtn').disabled = false; },
+  // confere em "acessos"; quem não está lá volta para o login
+  conferir: async email => {
+    const {data, error} = await sb.from('acessos').select('papel,membro_id').eq('email', email).maybeSingle();
+    if (error) throw error;
+    if (!data) { PAPEL = null; await sb.auth.signOut(); Auth.tela(`O e-mail ${email} não está cadastrado no GEPAD. Fale com a coordenação do núcleo.`); return null; }
+    localStorage.setItem(PAPEL_KEY, JSON.stringify(data));
+    Auth.conferido = true;
+    return data;
+  },
+  // antes de ler ou gravar no banco: exige login renovado e, se abriu sem internet, confere o acesso
+  garantir: async () => {
+    const {data:{session}} = await sb.auth.getSession();
+    if (!session) {
+      if (!Auth.guardado() && !editing()) location.reload();   // o servidor recusou: volta para o login (as edições ficam no aparelho)
+      throw new Error('login não renovado');
+    }
+    if (Auth.conferido) return;
+    const acesso = await Auth.conferir(EU);
+    if (!acesso) throw new Error('acesso não cadastrado');
+    if (acesso.papel !== PAPEL || acesso.membro_id !== MEU) Auth.abrir(EU, acesso);
+  },
   entrar: async session => {
     const email = session.user.email.toLowerCase();
-    let acesso = null;
+    let acesso;
     try {
-      const {data, error} = await sb.from('acessos').select('papel,membro_id').eq('email', email).maybeSingle();
-      if (error) throw error;
-      acesso = data;
-      if (!acesso) { await sb.auth.signOut(); return Auth.tela(`O e-mail ${email} não está cadastrado no GEPAD. Fale com a coordenação do núcleo.`); }
-      localStorage.setItem(PAPEL_KEY, JSON.stringify(acesso));
+      acesso = await Auth.conferir(email);
+      if (!acesso) return;
     } catch (e) {
       // sem internet: usa o nível guardado no último acesso
-      try { acesso = JSON.parse(localStorage.getItem(PAPEL_KEY)); } catch {}
+      acesso = Auth.nivel();
       if (!acesso) return Auth.tela('Sem conexão com o servidor. Tente de novo.');
     }
+    Auth.abrir(email, acesso);
+  },
+  abrir: (email, acesso) => {
     PAPEL = acesso.papel; MEU = acesso.membro_id; EU = email;
+    document.body.classList.remove(...Object.keys(NIVEL).map(n => 'p-' + n));
     document.body.classList.add('p-' + PAPEL);
     $('meuPapel').textContent = '';
-    if (MEU) $('papelCss').textContent = `body.p-membro.p-membro.p-membro [data-ed="member:${CSS.escape(MEU)}"][data-ed]{display:inline-flex!important}`;
+    $('papelCss').textContent = MEU ? `body.p-membro.p-membro.p-membro [data-ed="member:${CSS.escape(MEU)}"][data-ed]{display:inline-flex!important}` : '';
     $('cEmail').textContent = email; $('cPapel').textContent = NIVEL[PAPEL];
     $('login').hidden = true;
     route(); renderAll(); pull();
@@ -571,8 +605,9 @@ $('syncBtn').addEventListener('click', () => $('dConta').showModal());
 $('cSync').addEventListener('click', () => { $('dConta').close(); status('Sincronizando…'); pull(); });
 $('cX').addEventListener('click', () => $('dConta').close());
 $('cSair').addEventListener('click', async () => {
-  await sb.auth.signOut();
-  for (const k of [LS_KEY, PAPEL_KEY]) localStorage.removeItem(k);   // aparelho compartilhado: não deixa dados para trás
+  // sem internet o servidor não responde: sai do aparelho mesmo assim
+  await Promise.race([sb.auth.signOut(), new Promise(ok => setTimeout(ok, 4000))]);
+  for (const k of [LS_KEY, PAPEL_KEY, sb.auth.storageKey]) localStorage.removeItem(k);   // aparelho compartilhado: não deixa dados para trás
   location.reload();
 });
 $('cSenha').addEventListener('click', async () => {
