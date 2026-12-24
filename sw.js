@@ -1,7 +1,7 @@
 // Funcionamento offline do app (versão com login). Os dados vêm do Supabase; aqui só ficam os arquivos do app.
 // Só apaga caches do próprio GEPAD, para não mexer nos outros apps.
 const CACHE = "gepad-sb1";
-const SHELL = ["./", "index.html", "sb-config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
+const SHELL = ["./", "index.html", "sb-config.js", "supabase.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gepad-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
